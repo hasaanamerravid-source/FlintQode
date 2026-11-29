@@ -128,21 +128,6 @@
     container.appendChild(path);
   }
 
-  /* ---------- count up ---------- */
-  function countUp(el, target, duration = 900) {
-    if (!el) return;
-    target = Number(target) || 0;
-    const start = performance.now();
-    const from = 0;
-    function step(now) {
-      const t = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      el.textContent = number.format(Math.round(from + (target - from) * eased));
-      if (t < 1) requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
-  }
-
   /* ---------- platform detection ---------- */
   function platformOf(name) {
     const n = String(name || '').toLowerCase();
@@ -158,11 +143,11 @@
   const PLATFORM_COLORS = {
     'Windows': 'var(--primary)',
     'macOS': 'var(--accent)',
-    'Linux (deb)': '#f59e0b',
-    'Linux (rpm)': '#ef4444',
-    'Linux (AppImage)': '#8b5cf6',
-    'Linux': '#10b981',
-    'Other': '#64748b',
+    'Linux (deb)': 'var(--chart-3)',
+    'Linux (rpm)': 'var(--chart-4)',
+    'Linux (AppImage)': 'var(--chart-5)',
+    'Linux': 'var(--chart-6)',
+    'Other': 'var(--chart-7)',
   };
 
   /* ---------- data processing ---------- */
@@ -476,7 +461,7 @@
     rows.forEach(([name, val]) => {
       const frac = val / total;
       const dash = frac * circ;
-      const color = PLATFORM_COLORS[name] || '#64748b';
+      const color = PLATFORM_COLORS[name] || 'var(--chart-7)';
       const circle = svgEl('circle', {
         cx, cy, r,
         fill: 'none',
@@ -502,7 +487,7 @@
       row.className = 'platform-row';
       const sw = document.createElement('span');
       sw.className = 'platform-swatch';
-      sw.style.background = PLATFORM_COLORS[name] || '#64748b';
+      sw.style.background = PLATFORM_COLORS[name] || 'var(--chart-7)';
       const nm = document.createElement('span');
       nm.className = 'platform-name';
       nm.textContent = name;

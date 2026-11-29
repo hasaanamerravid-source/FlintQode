@@ -9,7 +9,7 @@
 .req-chart-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: var(--space-2);
+  gap: 1rem;
   margin: var(--space-3) 0;
 }
 .req-chart-wide {
@@ -17,11 +17,11 @@
   margin-top: var(--space-2);
 }
 
-/* Method notes on the left, verification box on the right with breathing room. */
+/* Method notes on the left, verification box on the right. */
 .measure-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
-  gap: var(--space-5);
+  gap: var(--space-4);
   align-items: start;
   margin-top: var(--space-5);
 }
@@ -37,26 +37,22 @@
 
 /* Horizontal-bar helpers layered on top of .chart-svg from stats.css. */
 .chart-svg .req-bar-track { fill: var(--surface-3); }
-.chart-svg .req-bar { transition: filter 0.15s ease; cursor: pointer; }
-.chart-svg .req-bar:hover { filter: brightness(1.15); }
+.chart-svg .req-bar { cursor: pointer; }
+.chart-svg .req-bar:hover { opacity: 0.75; }
 .chart-svg .req-bar-label {
   fill: var(--ink);
-  font-size: 11px;
   font-family: var(--font-sans);
+  font-size: 11px;
   font-weight: 600;
 }
 .chart-svg .req-bar-value {
   fill: var(--ink);
-  font-size: 11px;
   font-family: var(--font-mono);
+  font-size: 11px;
   font-weight: 700;
 }
 
 @media (max-width: 719px) {
   .req-chart-grid { grid-template-columns: 1fr; }
   .measure-layout { grid-template-columns: 1fr; gap: var(--space-3); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chart-svg .req-bar { transition: none; }
 }
