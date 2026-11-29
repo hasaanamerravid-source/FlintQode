@@ -411,68 +411,6 @@ export function SettingsDialog(): JSX.Element {
                 {resolveTheme(settings().syntaxTheme).label} — {resolveTheme(settings().syntaxTheme).basedOn}
               </div>
             </div>
-            <Row label={t('settings.cornerRadius')} hint={t('settings.cornerRadiusHint')}>
-              <input
-                type="range"
-                min={0}
-                max={18}
-                step={1}
-                value={settings().appearance.cornerRadius}
-                onInput={(e) => patchAppearance({ cornerRadius: Number(e.currentTarget.value) })}
-                style={{ 'min-width': '220px' }}
-              />
-              <span style={{ width: '34px', 'text-align': 'right' }}>{settings().appearance.cornerRadius} px</span>
-            </Row>
-            <Row label={t('settings.glassTopBar')} hint={t('settings.glassTopBarHint')}>
-              <input
-                type="checkbox"
-                checked={settings().appearance.glassTopBar}
-                onChange={(e) => patchAppearance({ glassTopBar: e.currentTarget.checked })}
-              />
-            </Row>
-            <Row label={t('settings.glassBlur')}>
-              <input
-                type="range"
-                min={0}
-                max={30}
-                value={settings().appearance.glassBlur}
-                onInput={(e) => patchAppearance({ glassBlur: Number(e.currentTarget.value) })}
-                style={{ 'min-width': '220px' }}
-              />
-              <span style={{ width: '34px', 'text-align': 'right' }}>{settings().appearance.glassBlur} px</span>
-            </Row>
-            <Row label={t('settings.glassOpacity')}>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={Math.round(settings().appearance.glassOpacity * 100)}
-                onInput={(e) => patchAppearance({ glassOpacity: Number(e.currentTarget.value) / 100 })}
-                style={{ 'min-width': '220px' }}
-              />
-              <span style={{ width: '34px', 'text-align': 'right' }}>
-                {Math.round(settings().appearance.glassOpacity * 100)}%
-              </span>
-            </Row>
-            <Row label={t('settings.gradient')} hint={t('settings.gradientHint')}>
-              <input
-                type="checkbox"
-                checked={settings().appearance.gradient}
-                onChange={(e) => patchAppearance({ gradient: e.currentTarget.checked })}
-              />
-            </Row>
-            <Row label={t('settings.gradientColours')}>
-              <input
-                type="color"
-                value={settings().appearance.gradientFrom}
-                onInput={(e) => patchAppearance({ gradientFrom: e.currentTarget.value })}
-              />
-              <input
-                type="color"
-                value={settings().appearance.gradientTo}
-                onInput={(e) => patchAppearance({ gradientTo: e.currentTarget.value })}
-              />
-            </Row>
             <Row label={t('settings.accentColor')} hint={t('settings.accentColorHint')}>
               <input
                 type="color"
@@ -488,16 +426,6 @@ export function SettingsDialog(): JSX.Element {
                 <option value="compact">{t('settings.densityCompact')}</option>
                 <option value="cozy">{t('settings.densityCozy')}</option>
                 <option value="comfortable">{t('settings.densityComfortable')}</option>
-              </select>
-            </Row>
-            <Row label={t('settings.tabStyle')}>
-              <select
-                value={settings().appearance.tabStyle}
-                onChange={(e) => patchAppearance({ tabStyle: e.currentTarget.value as never })}
-              >
-                <option value="rounded">{t('settings.tabStyleRounded')}</option>
-                <option value="pill">{t('settings.tabStylePill')}</option>
-                <option value="underline">{t('settings.tabStyleUnderline')}</option>
               </select>
             </Row>
             <Row label={t('settings.uiScale')} hint={t('settings.uiScaleHint')}>
@@ -526,20 +454,6 @@ export function SettingsDialog(): JSX.Element {
                 type="checkbox"
                 checked={settings().powerSave}
                 onChange={(e) => patch({ powerSave: e.currentTarget.checked })}
-              />
-            </Row>
-            <Row label={t('settings.softShadows')}>
-              <input
-                type="checkbox"
-                checked={settings().appearance.softShadows}
-                onChange={(e) => patchAppearance({ softShadows: e.currentTarget.checked })}
-              />
-            </Row>
-            <Row label={t('settings.animations')}>
-              <input
-                type="checkbox"
-                checked={settings().appearance.animations}
-                onChange={(e) => patchAppearance({ animations: e.currentTarget.checked })}
               />
             </Row>
             <Row label={t('settings.lowMemory')} hint={t('settings.lowMemoryHint')}>

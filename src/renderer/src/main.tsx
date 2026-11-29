@@ -11,6 +11,7 @@ import './styles/appearance.css'
 import './styles/workbench.css'
 import './core/syntaxThemes.css'
 import './styles/design-system.css'
+import './styles/quiet.css'
 
 // The renderer was written for an Electron preload; install the Tauri
 // equivalent before the first component asks for it.

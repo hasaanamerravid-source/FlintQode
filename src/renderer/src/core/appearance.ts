@@ -38,19 +38,19 @@ export function luminance(hex: string): number {
 }
 
 export const DEFAULT_APPEARANCE: Appearance = {
-  cornerRadius: 10,
-  glassTopBar: true,
-  glassBlur: 16,
+  cornerRadius: 4,
+  glassTopBar: false,
+  glassBlur: 0,
   glassOpacity: 0.9,
-  gradient: true,
+  gradient: false,
   gradientFrom: '#123b46',
   gradientTo: '#18233a',
   accentColor: '#68e0c8',
   density: 'cozy',
   tabStyle: 'underline',
   showToolbarIcons: true,
-  softShadows: true,
-  animations: true,
+  softShadows: false,
+  animations: false,
 }
 
 /** Push the appearance settings into CSS custom properties. */
@@ -60,7 +60,7 @@ export function applyAppearance(settings: Settings): void {
   // produce an invalid stylesheet.
   const stored = (settings.appearance ?? {}) as Partial<Appearance>
   const a: Appearance = { ...DEFAULT_APPEARANCE, ...stored }
-  const radius = Math.max(0, Math.min(18, Number(a.cornerRadius) || 0))
+  const radius = 4
   const accent = /^#[0-9a-f]{3,8}$/i.test(a.accentColor) ? a.accentColor : DEFAULT_APPEARANCE.accentColor
   const gradientFrom = /^#[0-9a-f]{3,8}$/i.test(a.gradientFrom) ? a.gradientFrom : DEFAULT_APPEARANCE.gradientFrom
   const gradientTo = /^#[0-9a-f]{3,8}$/i.test(a.gradientTo) ? a.gradientTo : DEFAULT_APPEARANCE.gradientTo
@@ -72,9 +72,10 @@ export function applyAppearance(settings: Settings): void {
   root.style.setProperty('--accent-soft', hexToRgba(accent, 0.18))
   root.style.setProperty('--accent-softer', hexToRgba(accent, 0.1))
   root.style.setProperty('--accent-contrast', luminance(accent) > 0.55 ? '#0b0d12' : '#ffffff')
-  // Power saver deliberately overrides the expensive visual effects. The
-  // stored preferences are kept intact, so turning it off restores the user's
-  // original appearance exactly.
+  // Glass, gradients, shadows and motion are no longer part of the interface.
+  // Older settings files keep their values, but the effect attributes stay off
+  // so an upgrade cannot bring the old renderer back. Power saver still reduces
+  // background work elsewhere in the application.
   const powerSave = settings.powerSave === true
   const uiScale = Math.min(1.25, Math.max(0.85, Number(settings.uiScale) || 1))
 
@@ -85,10 +86,10 @@ export function applyAppearance(settings: Settings): void {
   root.style.setProperty('--gradient-to', gradientTo)
   root.setAttribute('data-density', a.density ?? DEFAULT_APPEARANCE.density)
   root.setAttribute('data-tab-style', a.tabStyle ?? DEFAULT_APPEARANCE.tabStyle)
-  root.setAttribute('data-glass', a.glassTopBar && !powerSave ? 'on' : 'off')
-  root.setAttribute('data-gradient', a.gradient && !powerSave ? 'on' : 'off')
-  root.setAttribute('data-animations', a.animations && !powerSave ? 'on' : 'off')
-  root.setAttribute('data-shadows', a.softShadows && !powerSave ? 'on' : 'off')
+  root.setAttribute('data-glass', 'off')
+  root.setAttribute('data-gradient', 'off')
+  root.setAttribute('data-animations', 'off')
+  root.setAttribute('data-shadows', 'off')
   root.setAttribute('data-power-save', powerSave ? 'on' : 'off')
   root.setAttribute('data-minimal-toolbar', settings.minimalToolbar === true ? 'on' : 'off')
   root.setAttribute('data-syntax-theme', settings.syntaxTheme ?? 'darcula')

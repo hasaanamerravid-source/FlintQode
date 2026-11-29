@@ -111,7 +111,7 @@ These are the `shortcut` values in `builtinCommands.ts`. Every one of them can b
 
 ## The editor keys
 
-These are CodeMirror's own bindings; they work while a text editor has the focus and are not
+These are CodeMirror's own bindings; they work while the code editor has the focus and are not
 overridden by the application keymap (the handler returns early on `defaultPrevented`):
 
 | Key | Action |

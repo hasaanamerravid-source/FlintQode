@@ -1,7 +1,7 @@
 {
   "name": "flintqode",
   "version": "1.6.0",
-  "description": "FlintQode - a desktop editor for text, Markdown and code",
+  "description": "FlintQode - a native desktop code editor for code, Markdown and plain text",
   "author": "FlintQode",
   "license": "MIT",
   "private": true,

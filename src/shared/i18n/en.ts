@@ -19,9 +19,8 @@
 export const en = {
   /* ------------------------------- the app ------------------------------- */
   'app.name': 'FlintQode',
-  'app.tagline': 'Desktop editor for text, Markdown and code',
-  'app.description':
-    'FlintQode brings a plain text editor, a code editor, a markdown preview and a terminal into one window.',
+  'app.tagline': 'Code editor with Markdown and a terminal',
+  'app.description': 'FlintQode brings a code editor, a markdown preview and a terminal into one window.',
 
   /* ------------------------------ common words ---------------------------- */
   'common.ok': 'OK',
@@ -553,7 +552,7 @@ export const en = {
   'settings.lowMemory': 'Low memory mode',
   'settings.lowMemoryHint': 'Hides the minimap and non-essential panels.',
   'settings.powerSave': 'Power save mode',
-  'settings.powerSaveHint': 'Turns off glass, gradients, shadows and animations, and reduces background work.',
+  'settings.powerSaveHint': 'Reduces background work and keeps the interface quiet.',
   'settings.terminalCloseOnHide': 'Close terminal sessions when the panel hides',
   'settings.terminalCloseOnHideHint': 'Off by default: shells keep running and reattach when the panel opens again.',
   'settings.saveAllBeforeRun': 'Save all files before running',
@@ -651,7 +650,7 @@ export const en = {
   'dialog.about.languages': 'The languages of the interface',
   'dialog.about.languagesHint': 'The interface is translated by the community. A missing text falls back to English.',
   'dialog.welcome.title': 'Welcome to FlintQode',
-  'dialog.welcome.subtitle': 'A text editor, a code editor and a markdown preview in one window.',
+  'dialog.welcome.subtitle': 'A code editor, a markdown preview and a terminal in one window.',
   'dialog.welcome.shortcuts': 'The most important shortcuts',
   'dialog.welcome.getStarted': 'Get started',
   'dialog.welcome.files': 'Open a file or a folder — the sidebar shows the project.',
@@ -759,7 +758,7 @@ export const en = {
 
   /* -------------------------------- welcome ------------------------------- */
   'welcome.heading': 'Text, Markdown and code in one window',
-  'welcome.subheading': 'A text and code editor with no account or telemetry. Update checks are opt-in in Settings.',
+  'welcome.subheading': 'A code editor with no account or telemetry. Update checks are opt-in in Settings.',
   'welcome.feature1.title': 'Open files and folders',
   'welcome.feature1.body': 'Open a file from disk or a folder as a workspace, then switch between tabs.',
   'welcome.feature2.title': 'Work with code',

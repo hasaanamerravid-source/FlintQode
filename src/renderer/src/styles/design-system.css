@@ -1,16 +1,15 @@
 /* ------------------------------------------------------------------ *
  * FlintQode — Solid edition design system
  *
- * Loaded last. Component class names stay stable; this layer supplies the
- * visual identity: deep slate surfaces, aurora accents, compact rhythm,
- * soft elevation and crisp typography. User appearance settings still win
- * because they are written as inline custom properties on <html>.
+ * Loaded before the quiet native layer. Component class names stay stable;
+ * this layer supplies the colours, compact rhythm and typography. The quiet
+ * layer removes the old glass and motion effects. User appearance settings
+ * still win because they are written as inline custom properties on <html>.
  * ------------------------------------------------------------------ */
 
 :root {
-  --font-ui:
-    'Inter Tight', 'Inter', 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Cascadia Code', 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --bg: #0b0e14;
   --bg-editor: #0c1017;

@@ -1,6 +1,6 @@
 # FlintQode architecture
 
-FlintQode is a native desktop text editor built with **Tauri 2**, **Rust**, **SolidJS 2** and
+FlintQode is a native desktop code editor built with **Tauri 2**, **Rust**, **SolidJS 2** and
 **CodeMirror 6**. It edits plain text, source code and Markdown notes in one window, and it
 talks to language servers, a shell and the file system through a narrow, typed bridge. This
 document describes how the pieces are arranged, what owns what, and which invariants the code

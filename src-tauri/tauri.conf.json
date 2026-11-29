@@ -34,7 +34,7 @@
     "active": true,
     "targets": "all",
     "category": "Utility",
-    "shortDescription": "Desktop editor for text, Markdown and code",
+    "shortDescription": "Desktop code editor for code, Markdown and plain text",
     "longDescription": "FlintQode is a desktop editor for code, Markdown and plain text. It combines tabbed editing, project search, language servers and an integrated terminal in one window.",
     "icon": [
       "icons/32x32.png",

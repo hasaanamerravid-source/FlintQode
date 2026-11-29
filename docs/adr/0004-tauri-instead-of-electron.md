@@ -11,7 +11,7 @@ The application folder was several hundred megabytes, the idle memory use was co
 hundreds of megabytes, and the installer had to carry the Electron runtime plus an extracted
 copy of it.
 
-The application is a text editor. It needs a webview for CodeMirror and the UI, and it needs a
+The application is a code editor. It needs a webview for CodeMirror and the UI, and it needs a
 small native layer for files, processes and language servers. Shipping a browser engine of our
 own is not what the product is.
 
