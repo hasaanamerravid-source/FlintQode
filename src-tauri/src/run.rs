@@ -21,6 +21,7 @@ use crate::process::{find_executable, has_executable, stop_process_tree};
 
 const EVENT: &str = "run:output";
 static NEXT_TOKEN: AtomicU64 = AtomicU64::new(0);
+static NEXT_BINARY: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Debug, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -180,7 +181,11 @@ fn local_tsx(start: &Path) -> Option<PathBuf> {
     None
 }
 
-fn temp_binary(stem: &str) -> PathBuf {
+/// Reserve a private path for a compiled binary. `create_new` is atomic and
+/// never follows an existing path, so a pre-placed symlink cannot redirect the
+/// compiler or the run step. The directory is owner-only on Unix and the file
+/// is private and executable only by its owner.
+fn temp_binary(stem: &str) -> Result<PathBuf, String> {
     let safe: String = stem
         .chars()
         .map(|c| {
@@ -197,7 +202,29 @@ fn temp_binary(stem: &str) -> PathBuf {
         .map(|value| value.as_nanos())
         .unwrap_or(0);
     let suffix = if cfg!(windows) { ".exe" } else { "" };
-    std::env::temp_dir().join(format!("flintqode-{safe}-{nanos}{suffix}"))
+    let unique = NEXT_BINARY.fetch_add(1, Ordering::SeqCst);
+    let dir = std::env::temp_dir().join("flintqode-run");
+    std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))
+            .map_err(|error| error.to_string())?;
+    }
+    let path = dir.join(format!(
+        "flintqode-{safe}-{}-{nanos}-{unique}{suffix}",
+        std::process::id()
+    ));
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o700);
+    }
+    let file = options.open(&path).map_err(|error| error.to_string())?;
+    drop(file);
+    Ok(path)
 }
 
 fn has_main(path: &Path) -> bool {
@@ -309,7 +336,7 @@ fn plan(request: &RunRequest) -> Result<Plan, String> {
                 tool(request, &["c", "gcc"], "gcc")
             };
             require(&compiler)?;
-            let binary = temp_binary(&stem);
+            let binary = temp_binary(&stem)?;
             let mut args = vec![
                 file.clone(),
                 "-o".into(),
@@ -540,4 +567,37 @@ pub async fn run_start(
 pub async fn run_stop(app: AppHandle, state: State<'_, RunState>) -> Result<bool, String> {
     stop_current(&app, &state).await;
     Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::temp_binary;
+
+    #[test]
+    fn compiled_binaries_are_reserved_in_a_private_directory() {
+        let first = temp_binary("main.c").unwrap();
+        let second = temp_binary("main.c").unwrap();
+        assert_ne!(first, second);
+        assert!(first.is_file());
+        assert!(second.is_file());
+        assert_eq!(first.parent(), second.parent());
+        assert_eq!(
+            first.parent().unwrap().file_name().unwrap(),
+            "flintqode-run"
+        );
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let dir_mode = std::fs::metadata(first.parent().unwrap())
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777;
+            let file_mode = std::fs::metadata(&first).unwrap().permissions().mode() & 0o777;
+            assert_eq!(dir_mode, 0o700);
+            assert_eq!(file_mode, 0o700);
+        }
+        let _ = std::fs::remove_file(first);
+        let _ = std::fs::remove_file(second);
+    }
 }

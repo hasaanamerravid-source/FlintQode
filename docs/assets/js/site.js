@@ -4,6 +4,23 @@ const REPOSITORY = 'hasaanamerravid-source/FlintQode';
 const RELEASE_API = `https://api.github.com/repos/${REPOSITORY}/releases/latest`;
 const UPDATE_MANIFEST_URL = 'assets/data/update-manifest.json';
 const RAW_ROOT = `https://raw.githubusercontent.com/${REPOSITORY}/main`;
+const RELEASE_PATH_PREFIX = `/${REPOSITORY}/releases/download/`;
+
+/** Only exact HTTPS release downloads from this project may become links. */
+function isReleaseDownloadUrl(value) {
+  try {
+    const url = new URL(value, window.location.href);
+    return url.protocol === 'https:'
+      && url.hostname === 'github.com'
+      && url.pathname.startsWith(RELEASE_PATH_PREFIX)
+      && !url.username
+      && !url.password
+      && !url.search
+      && !url.hash;
+  } catch {
+    return false;
+  }
+}
 
 function getSavedTheme() {
   try {
@@ -114,7 +131,7 @@ function applyRelease(release) {
   document.querySelectorAll('[data-asset]').forEach((link) => {
     const pattern = new RegExp(link.getAttribute('data-asset'), 'i');
     const asset = assets.find((entry) => pattern.test(entry.name));
-    if (!asset) return;
+    if (!asset || !isReleaseDownloadUrl(asset.browser_download_url)) return;
     link.setAttribute('href', asset.browser_download_url);
     link.setAttribute('target', '_blank');
     link.setAttribute('rel', 'noopener');
@@ -123,7 +140,7 @@ function applyRelease(release) {
   const platformPattern = PLATFORM_ASSETS[os];
   document.querySelectorAll('[data-download="primary"]').forEach((link) => {
     const asset = assets.find((entry) => platformPattern.test(entry.name));
-    if (!asset) return;
+    if (!asset || !isReleaseDownloadUrl(asset.browser_download_url)) return;
     link.setAttribute('href', asset.browser_download_url);
     link.setAttribute('target', '_blank');
     link.setAttribute('rel', 'noopener');

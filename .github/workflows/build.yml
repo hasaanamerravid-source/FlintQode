@@ -129,12 +129,16 @@ jobs:
           tagName: v__VERSION__
           releaseName: 'FlintQode v__VERSION__'
           releaseBody: |
-            FlintQode v1.6.1 — a quieter, flatter native interface.
+            FlintQode v1.6.2 — a repair release for the menu, input lag and security findings.
 
-            Changed:
-            - The native UI is now flat and still: solid surfaces, one-pixel borders, and no glass, gradient, soft-shadow or motion effects.
-            - Saved appearance values no longer re-enable decorative effects after an upgrade. Accent colour, density, scale and syntax theme still work.
-            - App, website and translated copy now say "code editor" consistently.
+            Fixed:
+            - Hamburger menu actions respond again; value-taking Format rows open concrete submenus and the menu uses the configured profile.
+            - Arrow/Page autorepeat stops at the physical key release, including queued repeats on slow hardware.
+            - The canonical logo is used at an exact size, and the minimap follows editor activity instead of polling.
+
+            Security:
+            - Project configs cannot choose programs until the folder is trusted; update URLs and destinations are validated; markdown export uses DOMPurify.
+            - esbuild updated; npm audit reports 0 vulnerabilities with no duplicate JS packages.
 
             Not changed:
             - Run File still only saves, then runs. It never stops an active process.

@@ -69,7 +69,7 @@ export function TitleBar(): JSX.Element {
         </button>
       </Show>
       <span class="titlebar-logo" title="FlintQode" data-tauri-drag-region>
-        <AppLogo size={17} />
+        <AppLogo size={18} />
       </span>
 
       <nav class="titlebar-tabs" role="tablist" aria-label={t('a11y.openFiles')}>
@@ -208,7 +208,7 @@ export function TitleBar(): JSX.Element {
         <Portal mount={document.body}>
           <MainMenu
             open={menuOpen()}
-            profile="coding"
+            profile={settings().profile}
             onClose={() => setMenuOpen(false)}
             onCommand={(id, payload) => {
               void runCommand(id, payload)

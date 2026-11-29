@@ -1,5 +1,6 @@
 import { createEffect, createSignal, type Accessor } from 'solid-js'
 import { useAppStore } from '../store/app'
+import { confirm } from '../store/ui'
 
 /** The per project configuration, stored as plain JSON in the project folder. */
 export interface ProjectConfig {
@@ -20,6 +21,36 @@ export const PROJECT_CONFIG_NAME = '.flintqode.json'
 /** The configuration file name used before the rename. Still read for
  *  backwards compatibility, but new files are written under the new name. */
 export const LEGACY_PROJECT_CONFIG_NAME = '.opennotes.json'
+
+/** Folders whose project file has been accepted in this session. */
+const trustedFolders = new Set<string>()
+
+/** Fields that can start a program or change where one runs. */
+export function executableConfigFields(config: ProjectConfig | null): string[] {
+  if (!config) return []
+  const fields: string[] = []
+  if (config.toolchain && Object.keys(config.toolchain).length > 0) fields.push('toolchain')
+  if (config.lsp && Object.keys(config.lsp).length > 0) fields.push('language servers')
+  if (config.terminal?.shell || config.terminal?.cwd) fields.push('terminal')
+  if (config.run && Object.keys(config.run).length > 0) fields.push('run commands')
+  return fields
+}
+
+/**
+ * Project files from a folder that was not trusted must never choose a program.
+ * Key bindings are data, so they stay available either way.
+ */
+export function trustedProjectConfig(config: ProjectConfig | null, trusted: boolean): ProjectConfig | null {
+  if (!config || trusted) return config
+  const fields = executableConfigFields(config)
+  if (fields.length === 0) return config
+  return { keybindings: config.keybindings }
+}
+
+/** Mark a folder as trusted for this session. */
+export function markProjectTrusted(folder: string): void {
+  trustedFolders.add(folder.replace(/[\\/]+$/, ''))
+}
 
 /** The folder of a file (the path without the file name). */
 export function folderOfPath(filePath: string): string | null {
@@ -129,8 +160,22 @@ export function useProjectConfig(): Accessor<ProjectConfig | null> {
         cache = null
         return
       }
-      void readProjectConfig(folder).then((loaded) => {
+      void readProjectConfig(folder).then(async (loaded) => {
+        const trusted = trustedFolders.has(folder.replace(/[\\/]+$/, ''))
+        const safe = trustedProjectConfig(loaded, trusted)
         if (cancelled) return
+        cache = { folder, config: safe }
+        setConfig(safe)
+
+        const fields = executableConfigFields(loaded)
+        if (!loaded || trusted || fields.length === 0) return
+        const accepted = await confirm(
+          'Trust this project?',
+          `The configuration file in this folder can start ${fields.join(', ')} when you open a file. Only allow this if you wrote it or trust the project.`,
+          'Trust project',
+        )
+        if (cancelled || !accepted) return
+        markProjectTrusted(folder)
         cache = { folder, config: loaded }
         setConfig(loaded)
       })

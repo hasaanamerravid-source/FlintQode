@@ -193,8 +193,9 @@ pub async fn git_blame(path: String) -> Result<Vec<String>, String> {
 
 fn git_blame_blocking(path: &str) -> Result<Vec<String>, String> {
     let root = repo_root(path);
-    let blame = git_run(&root, &["blame", "--line-porcelain", path])
-        .or_else(|| git_run(&root, &["blame", "-f", path]))
+    // `--` keeps a path that starts with a dash from becoming a git option.
+    let blame = git_run(&root, &["blame", "--line-porcelain", "--", path])
+        .or_else(|| git_run(&root, &["blame", "-f", "--", path]))
         .ok_or_else(|| "Could not blame file".to_string())?;
     // Extract the summary line of each blame chunk for the status bar preview.
     let mut out: Vec<String> = Vec::new();
@@ -227,8 +228,25 @@ pub async fn git_stage(cwd: String) -> Result<String, String> {
         .map_err(|error| error.to_string())?
 }
 
+/** Reject names git would treat as an option or an invalid ref. */
+fn valid_branch_name(name: &str) -> bool {
+    !name.is_empty()
+        && !name.starts_with('-')
+        && !name.starts_with('/')
+        && !name.ends_with('/')
+        && !name.ends_with('.')
+        && !name.contains("..")
+        && !name.contains(char::is_whitespace)
+        && !name
+            .chars()
+            .any(|c| matches!(c, '~' | '^' | ':' | '?' | '*' | '[' | '\\' | '\u{7f}'))
+}
+
 #[tauri::command]
 pub async fn git_branch_rename(cwd: String, name: String) -> Result<String, String> {
+    if !valid_branch_name(&name) {
+        return Err("That branch name is not valid".to_string());
+    }
     tauri::async_runtime::spawn_blocking(move || {
         run_git_output(&cwd, &["branch", "-m", &name], false)
     })
@@ -252,3 +270,18 @@ fn run_git_output(cwd: &str, args: &[&str], null_stdin: bool) -> Result<String, 
 
 /// Manager so the store can invalidate diff caches when the tab changes.
 pub struct GitStore;
+
+#[cfg(test)]
+mod tests {
+    use super::valid_branch_name;
+
+    #[test]
+    fn branch_names_cannot_be_git_options_or_bad_refs() {
+        assert!(valid_branch_name("feature/parser-fix"));
+        assert!(!valid_branch_name("-D"));
+        assert!(!valid_branch_name("feature..old"));
+        assert!(!valid_branch_name("has space"));
+        assert!(!valid_branch_name("bad~name"));
+        assert!(!valid_branch_name(""));
+    }
+}

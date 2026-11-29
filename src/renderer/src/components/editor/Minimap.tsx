@@ -6,6 +6,8 @@ import { useAppStore } from '../../store/app'
 export interface MinimapProps {
   /** Returns the live CodeMirror view, or `null` when no editor is mounted. */
   getView: () => EditorView | null
+  /** Incremented by the editor when text or viewport changes. */
+  revision?: number
   width?: number
   height?: number
 }
@@ -181,7 +183,6 @@ export function Minimap(props: MinimapProps): JSX.Element {
   let wrap!: HTMLDivElement
   let offset = 0
   let dragging = false
-  let loopFrame = 0
   let drawFrame = 0
   const [hasView, setHasView] = createSignal(false)
 
@@ -268,18 +269,20 @@ export function Minimap(props: MinimapProps): JSX.Element {
     })
   }
 
-  // Main loop: keeps the minimap in sync with the editor. In power-save mode
-  // the 120 ms polling loop and its animation-frame redraws are stopped: the
-  // minimap is drawn once on layout changes, then left alone.
+  // Event-driven sync: the editor reports document and viewport changes, so a
+  // low-end machine no longer pays for a permanent 120 ms polling loop. In
+  // power-save mode the minimap is drawn once on layout changes and left alone.
   createEffect(
-    () => ({ width: width(), height: height(), powerSave: useAppStore().settings.powerSave === true }),
+    () => ({
+      revision: props.revision ?? 0,
+      width: width(),
+      height: height(),
+      powerSave: useAppStore().settings.powerSave === true,
+    }),
     ({ powerSave }) => {
-      let lastScroll = -1
       let lastKey = ''
-      let active = true
 
-      const frame = (): void => {
-        if (!active) return
+      const sync = (): void => {
         const view = props.getView()
         if (!view) {
           if (lastKey !== 'none') {
@@ -290,17 +293,14 @@ export function Minimap(props: MinimapProps): JSX.Element {
           }
           return
         }
+        if (powerSave) return
         const doc = view.state.doc
         const total = doc.lines
         const scrollTop = view.scrollDOM.scrollTop
-        if (scrollTop !== lastScroll) {
-          lastScroll = scrollTop
-          // Follow the editor: keep the visible part of the document in sight.
-          const maxOffset = Math.max(0, total * LINE_HEIGHT - height())
-          const topLine = doc.lineAt(Math.min(scrollTop + 1, doc.length)).number
-          const target = clamp((topLine - 1) * LINE_HEIGHT - height() / 3, 0, maxOffset)
-          offset = target
-        }
+        // Follow the editor: keep the visible part of the document in sight.
+        const maxOffset = Math.max(0, total * LINE_HEIGHT - height())
+        const topLine = doc.lineAt(Math.min(scrollTop + 1, doc.length)).number
+        offset = clamp((topLine - 1) * LINE_HEIGHT - height() / 3, 0, maxOffset)
         const key = `${total}|${doc.length}|${scrollTop}|${offset}|${width()}|${height()}`
         if (key !== lastKey) {
           lastKey = key
@@ -309,15 +309,13 @@ export function Minimap(props: MinimapProps): JSX.Element {
         }
       }
 
-      // A timer instead of a permanent animation frame: the minimap only has to
-      // follow the scroll position, 8 times a second is plenty.
-      const timer = powerSave ? 0 : window.setInterval(frame, 120)
-      frame()
+      if (powerSave) {
+        setHasView(!!props.getView())
+        scheduleDraw()
+      } else {
+        sync()
+      }
       return () => {
-        active = false
-        if (timer) window.clearInterval(timer)
-        if (loopFrame) cancelAnimationFrame(loopFrame)
-        loopFrame = 0
         if (drawFrame) cancelAnimationFrame(drawFrame)
         drawFrame = 0
       }

@@ -67,10 +67,15 @@ const MENU_CSS = `
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
   padding: 5px 10px;
+  border: none;
   border-radius: 6px;
-  cursor: pointer;
+  background: transparent;
   color: var(--fg-dim, #a6adc8);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   white-space: nowrap;
 }
 .main-menu-item:hover {
@@ -152,8 +157,8 @@ export function MainMenu(props: MainMenuProps): JSX.Element {
   let subRef: HTMLDivElement | undefined
   let nestedRef: HTMLDivElement | undefined
   const sectionRefs: (HTMLButtonElement | null)[] = []
-  const itemRefs: (HTMLDivElement | null)[] = []
-  const nestedItemRefs: (HTMLDivElement | null)[] = []
+  const itemRefs: (HTMLButtonElement | null)[] = []
+  const nestedItemRefs: (HTMLButtonElement | null)[] = []
 
   const openSectionData = createMemo<MenuSection | undefined>(() =>
     openSection() === null ? undefined : sections()[openSection()!],
@@ -310,16 +315,17 @@ export function MainMenu(props: MainMenuProps): JSX.Element {
     // the DOM refs and hover handlers. The class binding reads the accessor
     // reactively so the keyboard highlight still follows itemIndex().
     const rowIndex = untrack(() => props.index())
-    const setRef = (el: HTMLDivElement): void => {
+    const setRef = (el: HTMLButtonElement): void => {
       if (props.nested) nestedItemRefs[rowIndex] = el
       else itemRefs[rowIndex] = el
     }
     return (
       <Show when={!props.item.separator} fallback={<div class="main-menu-separator" role="separator" />}>
-        <div
+        <button
           ref={setRef}
+          type="button"
           role="menuitem"
-          aria-disabled={props.item.disabled ? 'true' : undefined}
+          disabled={props.item.disabled}
           class={[
             'main-menu-item',
             {
@@ -340,7 +346,7 @@ export function MainMenu(props: MainMenuProps): JSX.Element {
           <Show when={hasChildren}>
             <span class="main-menu-item-shortcut">›</span>
           </Show>
-        </div>
+        </button>
       </Show>
     )
   }

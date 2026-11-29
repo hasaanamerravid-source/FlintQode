@@ -27,7 +27,13 @@ import {
   writeKeybindings,
   type Keybindings,
 } from '../core/keybindings'
-import { PROJECT_CONFIG_NAME, projectFolder, readProjectConfig, writeProjectConfig } from '../core/projectConfig'
+import {
+  PROJECT_CONFIG_NAME,
+  markProjectTrusted,
+  projectFolder,
+  readProjectConfig,
+  writeProjectConfig,
+} from '../core/projectConfig'
 import {
   commandKey,
   LOCALES,
@@ -964,6 +970,7 @@ export function SettingsDialog(): JSX.Element {
                     terminal: existing.terminal,
                     run: existing.run,
                   })
+                  markProjectTrusted(folder)
                   patch({ projectFolder: folder })
                   useAppStore.getState().toast(t('settings.projectConfigWritten'), 'success')
                 }}

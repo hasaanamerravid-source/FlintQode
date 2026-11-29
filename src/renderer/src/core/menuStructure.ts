@@ -1,4 +1,6 @@
 import type { Profile } from '@shared/types'
+import { ENCODING_LABELS, EOL_LABELS } from './defaults'
+import { LANGUAGE_IDS, LANGUAGE_LABELS } from './languageModes'
 
 export interface MenuItem {
   /** Command id that is executed. */
@@ -68,6 +70,23 @@ const HIDDEN_ITEMS: Record<Profile, Record<string, string[]>> = {
     view: ['view.toggleSidebar', 'view.toggleStatusBar', 'view.distractionFree'],
   },
 }
+
+/** Build a real submenu for a command that needs a value. */
+function choiceItems(command: string, choices: Array<[string, string]>): MenuItem[] {
+  return choices.map(([value, label]) => ({ id: `${command}:${value}`, label }))
+}
+
+const LANGUAGE_CHOICES: Array<[string, string]> = LANGUAGE_IDS.map((id) => [id, LANGUAGE_LABELS[id] ?? id])
+
+const ENCODING_CHOICES: Array<[string, string]> = Object.entries(ENCODING_LABELS)
+  .filter(([id]) => id !== 'binary' && id.trim() === id)
+  .map(([id, label]) => [id, label])
+
+const EOL_CHOICES: Array<[string, string]> = [
+  ['lf', EOL_LABELS['\n'] ?? 'LF'],
+  ['crlf', EOL_LABELS['\r\n'] ?? 'CRLF'],
+  ['cr', EOL_LABELS['\r'] ?? 'CR'],
+]
 
 /** All sections, ordered the way a modern IDE orders its main menu. */
 export const MENU_SECTIONS: MenuSection[] = [
@@ -171,8 +190,8 @@ export const MENU_SECTIONS: MenuSection[] = [
       { id: 'edit.moveLineUp', label: 'Move Line Up', shortcut: 'Alt+Shift+Up' },
       { id: 'edit.moveLineDown', label: 'Move Line Down', shortcut: 'Alt+Shift+Down' },
       sep('code.sep3'),
-      { id: 'format.setLanguage', label: 'Set Language…' },
-      { id: 'format.setEncoding', label: 'Set Encoding…' },
+      { id: 'format.setLanguage', label: 'Set Language…', items: choiceItems('format.setLanguage', LANGUAGE_CHOICES) },
+      { id: 'format.setEncoding', label: 'Set Encoding…', items: choiceItems('format.setEncoding', ENCODING_CHOICES) },
       sep('code.sep4'),
       { id: 'search.matchBracket', label: 'Go to Matching Bracket', shortcut: 'Ctrl+B' },
       { id: 'search.markAll', label: 'Mark All Occurrences' },
@@ -192,11 +211,14 @@ export const MENU_SECTIONS: MenuSection[] = [
     id: 'format',
     label: 'Format',
     items: [
-      { id: 'format.setLanguage', label: 'Set Language…' },
-      { id: 'format.setEncoding', label: 'Set Encoding…' },
-      { id: 'format.encode', label: 'Encode with…' },
-      { id: 'format.convertTo', label: 'Convert File Encoding to…' },
-      { id: 'format.eol', label: 'Convert Line Endings to…' },
+      { id: 'format.setLanguage', label: 'Set Language…', items: choiceItems('format.setLanguage', LANGUAGE_CHOICES) },
+      { id: 'format.setEncoding', label: 'Set Encoding…', items: choiceItems('format.setEncoding', ENCODING_CHOICES) },
+      {
+        id: 'format.convertTo',
+        label: 'Convert File Encoding to…',
+        items: choiceItems('format.convertTo', ENCODING_CHOICES),
+      },
+      { id: 'format.eol', label: 'Convert Line Endings to…', items: choiceItems('format.eol', EOL_CHOICES) },
       sep('format.sep1'),
       { id: 'format.sortAsc', label: 'Sort Lines Ascending' },
       { id: 'format.sortDesc', label: 'Sort Lines Descending' },
@@ -208,14 +230,14 @@ export const MENU_SECTIONS: MenuSection[] = [
       { id: 'format.upperCase', label: 'UPPERCASE' },
       { id: 'format.lowerCase', label: 'lowercase' },
       { id: 'format.titleCase', label: 'Title Case' },
-      sep('format.sep2'),
+      sep('format.sep3'),
       { id: 'format.sortAscInsensitive', label: 'Sort Lines Ascending (Case-insensitive)' },
       { id: 'format.sortDescInsensitive', label: 'Sort Lines Descending (Case-insensitive)' },
       { id: 'format.reverseLines', label: 'Reverse Lines' },
       { id: 'format.shuffleLines', label: 'Shuffle Lines' },
       { id: 'format.sortByLengthAsc', label: 'Sort Lines by Length (Shortest first)' },
       { id: 'format.sortByLengthDesc', label: 'Sort Lines by Length (Longest first)' },
-      sep('format.sep3'),
+      sep('format.sep7'),
       { id: 'format.camelCase', label: 'camelCase' },
       { id: 'format.pascalCase', label: 'PascalCase' },
       { id: 'format.snakeCase', label: 'snake_case' },

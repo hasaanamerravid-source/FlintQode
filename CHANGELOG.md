@@ -5,6 +5,28 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.2] - 2026-11-29
+
+### Fixed
+- Hamburger menu rows are real buttons and use the configured editor profile. Value-taking Format commands now open concrete submenus, so those rows no longer do nothing, and a duplicate separator id was corrected.
+- Arrow, Page Up and Page Down autorepeat stops when the physical key is released, including repeats already queued by a slow webview. Focus loss and hiding the window also stop them.
+- The title bar and welcome view use the canonical `64x64.png` mark at an exact 18 px. The website screenshots were corrected to the same mark.
+- The minimap redraws from editor document and viewport activity instead of a 120 ms polling timer.
+
+### Security
+- A project's `.flintqode.json` can no longer choose programs, arguments or working directories until that folder is trusted in the current session; only key bindings remain available before trust. Native language-server configuration rejects relative and project-contained commands.
+- In-app updates accept only exact HTTPS GitHub release URLs and a managed temporary `.deb`, install only that managed path, and require `pkexec` with no silent fallback.
+- Compiled Run File binaries are reserved atomically in an owner-only directory, so a pre-placed symlink in the shared temp folder cannot redirect the compiler or the run step.
+- Markdown HTML export uses the same DOMPurify path as the preview, and file names are escaped. `git blame` separates paths with `--` and branch renames are validated.
+- Website download links are checked against the project's release URL prefix, JSON-derived tooltip text is inserted with `textContent`, and security headers are provided for hosts that support them.
+- Tauri CSP adds `base-uri 'none'`, `form-action 'none'` and `frame-ancestors 'none'`.
+
+### Changed
+- Updated `esbuild` to `^0.28.2`. `npm audit` reports 0 vulnerabilities and the JavaScript tree has no duplicate packages. Cargo's multiple crate versions are transitive Tauri/GTK/tooling artifacts and were left alone.
+
+### Not changed
+- Run File still only saves, then runs. It never stops an active process.
+
 ## [1.6.1] - 2026-11-29
 
 ### Changed

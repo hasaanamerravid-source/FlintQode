@@ -1,6 +1,6 @@
 import type { JSX } from '@solidjs/web'
 import { createEffect, createSignal } from 'solid-js'
-import { EditorState, EditorSelection, Compartment, type Extension } from '@codemirror/state'
+import { EditorState, EditorSelection, Compartment, Prec, type Extension } from '@codemirror/state'
 import {
   EditorView,
   keymap,
@@ -53,6 +53,7 @@ import { gitGutterExtension } from '../../core/gitGutter'
 import { applyExternalContent } from './editorSync'
 import { useSettings } from '../../state/solid'
 import { dispatchSplitChanges, needsEditorFlush, type DocChange, type EditorFlushState } from '../../state/compat'
+import { ArrowRepeatLatch } from '../../core/keyRepeat'
 
 export interface CodeEditorProps {
   tab: Tab
@@ -62,6 +63,8 @@ export interface CodeEditorProps {
   onContentChange?: (content: string) => void
   /** Called with the underlying CodeMirror view (for the minimap). */
   onViewReady?: (view: EditorView | null) => void
+  /** Called when the document or viewport changes; used to replace minimap polling. */
+  onEditorActivity?: () => void
   /** The markdown preview is mounted; send it the source only while visible. */
   previewVisible?: boolean
 }
@@ -348,6 +351,11 @@ export function CodeEditor(props: CodeEditorProps): JSX.Element {
   /** Create the CodeMirror view from a plain tab snapshot. */
   function createEditor(tab: Tab): () => void {
     let disposed = false
+    const arrowLatch = new ArrowRepeatLatch()
+    const onVisibilityChange = (): void => {
+      if (document.hidden) arrowLatch.releaseAll()
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
     // Status counters are seeded once and then updated from the local change.
     // The common keystroke path never scans the whole document again.
     let stats = countStats(tab.content ?? '')
@@ -496,7 +504,25 @@ export function CodeEditor(props: CodeEditorProps): JSX.Element {
               dirty: true,
             })
           }
+          if (update.docChanged || update.viewportChanged) props.onEditorActivity?.()
         }),
+        Prec.highest(
+          EditorView.domEventHandlers({
+            keydown: (event) => {
+              if (!arrowLatch.shouldIgnore(event.key, event.repeat)) return false
+              event.preventDefault()
+              return true
+            },
+            keyup: (event) => {
+              arrowLatch.noteKeyUp(event.key)
+              return false
+            },
+            blur: () => {
+              arrowLatch.releaseAll()
+              return false
+            },
+          }),
+        ),
         EditorView.domEventHandlers({
           focus: () => {
             setActiveEditor(handle)
@@ -656,6 +682,7 @@ export function CodeEditor(props: CodeEditorProps): JSX.Element {
 
     return () => {
       disposed = true
+      document.removeEventListener('visibilitychange', onVisibilityChange)
       if (syncTimer !== null) {
         window.clearTimeout(syncTimer)
         syncTimer = null

@@ -1,7 +1,7 @@
 name: flintqode
 title: FlintQode
 base: core22
-version: '1.6.1'
+version: '1.6.2'
 summary: Native code editor with Markdown and a terminal
 description: |
   FlintQode is a native desktop code editor built with Tauri 2, Rust, SolidJS 2

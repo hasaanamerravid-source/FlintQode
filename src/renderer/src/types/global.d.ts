@@ -5,6 +5,11 @@ declare module '*.css' {
   export default content
 }
 
+declare module '*.png' {
+  const src: string
+  export default src
+}
+
 declare global {
   interface Window {
     api: FlintQodeApi

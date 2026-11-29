@@ -202,15 +202,16 @@ async function exportActiveAsHtml(): Promise<void> {
   const editor = getEditor(state.activeTabId)
   const content = editor?.getContent() ?? tab?.content ?? ''
   if (!content.trim()) return
-  // Convert Markdown to HTML for markdown files; leave code as-is.
-  let body = content
-  if (tab?.mode === 'markdown') {
-    const { marked } = await import('marked')
-    body = marked.parse(content, { gfm: true, breaks: false }) as string
-  }
-  const safe = body.replace(/<script[\s\S]*?<\/script>/g, '')
+  // Markdown goes through the same DOMPurify path as the preview. Code and the
+  // file name are escaped: neither is markup, even when they contain tags.
+  const body =
+    tab?.mode === 'markdown'
+      ? (await import('../components/editor/MarkdownPreview')).renderMarkdown(content)
+      : escapeHtml(content)
   const name = tab?.name ?? 'Untitled'
-  const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${name}</title><style>body{font-family:var(--font-mono);margin:2rem;max-width:48rem}pre{background:#0f172a;color:#e2e8f0;padding:1rem;border-radius:8px;overflow:auto}</style></head><body>${safe}</body></html>`
+  const safe = body
+  const title = escapeHtml(name)
+  const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${title}</title><style>body{font-family:var(--font-mono);margin:2rem;max-width:48rem}pre{background:#0f172a;color:#e2e8f0;padding:1rem;border-radius:8px;overflow:auto}</style></head><body>${safe}</body></html>`
   try {
     const file = await window.api.fs.saveDialog({
       title: 'Export as HTML',
@@ -1241,7 +1242,8 @@ export const builtinCommands: Command[] = [
     category: 'Format',
     hidden: true,
     run: (payload?: unknown) => {
-      const eol = String(payload ?? '\n') as '\n' | '\r\n' | '\r'
+      const choice = String(payload ?? 'lf').toLowerCase()
+      const eol = choice === 'crlf' ? '\r\n' : choice === 'cr' ? '\r' : '\n'
       const tab = activeTab()
       if (!tab) return
       store().updateTab(tab.id, { eol })

@@ -501,8 +501,9 @@ profile uses LTO, one codegen unit, `opt-level = "s"` and symbol stripping.
 **The type check** is split in two: `tsconfig.node.json` covers `vite.config.ts` and
 `tsconfig.web.json` covers the renderer and the shared code. `npm run typecheck` runs both.
 
-**The icons** come from `node scripts/make-icon.mjs` and `npm run icons` (which calls
-`tauri icon`). The generated files live in `src-tauri/icons/`.
+**The icons** come from the canonical source `src-tauri/icons/icon-source.png`.
+`npm run icons` calls `tauri icon` to generate the platform files; the renderer uses
+`src-tauri/icons/64x64.png` through `AppLogo.tsx`.
 
 ## Where to put new code
 

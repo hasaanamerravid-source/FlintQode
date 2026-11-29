@@ -51,6 +51,10 @@ export function EditorPane(): JSX.Element {
   const t = useT()
 
   let editorView: EditorView | null = null
+  const [minimapRevision, setMinimapRevision] = createSignal(0)
+  const touchMinimap = (): void => {
+    setMinimapRevision((value) => value + 1)
+  }
   const [source, setSource] = createSignal('')
   let splitRatio = 0.5
   let splitEl!: HTMLDivElement
@@ -144,8 +148,13 @@ export function EditorPane(): JSX.Element {
         const openRelativeLink = (target: string): void => {
           const clean = target.replace(/^#.*$/, '')
           if (!clean) return
-          if (/^[a-z]+:\/\//i.test(clean)) {
-            window.open(clean, '_blank', 'noopener,noreferrer')
+          const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(clean)?.[1]?.toLowerCase()
+          if (scheme) {
+            // Only web and mail links leave the app. javascript:, data: and
+            // custom handlers must never be handed to window.open.
+            if (scheme === 'http' || scheme === 'https' || scheme === 'mailto') {
+              window.open(clean, '_blank', 'noopener,noreferrer')
+            }
             return
           }
           const current = tab()
@@ -183,12 +192,18 @@ export function EditorPane(): JSX.Element {
                     onContentChange={handleContentChange}
                     onViewReady={(view) => {
                       editorView = view
+                      touchMinimap()
                     }}
+                    onEditorActivity={touchMinimap}
                     previewVisible={showPreview()}
                   />
                   <Show when={settings().showMinimap && !settings().lowMemory}>
                     <Loading fallback={null}>
-                      <Minimap getView={() => editorView} width={settings().minimapWidth} />
+                      <Minimap
+                        getView={() => editorView}
+                        revision={minimapRevision()}
+                        width={settings().minimapWidth}
+                      />
                     </Loading>
                   </Show>
                 </div>

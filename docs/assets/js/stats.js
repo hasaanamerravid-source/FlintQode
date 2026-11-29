@@ -86,16 +86,44 @@
     ratio: byId('ratioTooltip'),
   };
 
+  function tooltipRow(label, value, color, muted) {
+    const row = document.createElement('div');
+    row.className = 'tt-row';
+    if (color) {
+      const swatch = document.createElement('i');
+      swatch.className = 'tt-swatch';
+      swatch.style.background = color;
+      row.appendChild(swatch);
+    }
+    row.appendChild(document.createTextNode(label));
+    if (value !== undefined) {
+      const strong = document.createElement('strong');
+      strong.textContent = value;
+      row.appendChild(strong);
+    }
+    if (muted) {
+      row.style.color = 'var(--muted)';
+      row.style.fontSize = '0.7rem';
+    }
+    return row;
+  }
+
+  function setTooltip(el, title, rows) {
+    const heading = document.createElement('div');
+    heading.className = 'tt-title';
+    heading.textContent = title;
+    el.replaceChildren(heading, ...rows);
+    el.hidden = false;
+  }
+
   function showTooltip(el, container, day, series, evt) {
     if (!el || !day) return;
     const rect = container.getBoundingClientRect();
-    let html = `<div class="tt-title">${dayLabel(day.date)}</div>`;
-    series.forEach((s) => {
+    const rows = series.map((s) => {
       const v = Math.max(0, Number(day[s.key]) || 0);
-      html += `<div class="tt-row"><i class="tt-swatch" style="background:${s.color}"></i>${s.label}: <strong>${number.format(v)}</strong></div>`;
+      return tooltipRow(`${s.label}: `, number.format(v), s.color);
     });
-    el.innerHTML = html;
-    el.hidden = false;
+    setTooltip(el, dayLabel(day.date), rows);
     const x = evt.clientX - rect.left + 12;
     const y = evt.clientY - rect.top + 12;
     el.style.left = `${Math.min(x, rect.width - 200)}px`;
@@ -594,11 +622,11 @@
       c.addEventListener('mouseenter', (e) => {
         if (!tooltipEl) return;
         const rect = container.getBoundingClientRect();
-        tooltipEl.innerHTML = `<div class="tt-title">${p.tag}</div>
-          <div class="tt-row"><i class="tt-swatch" style="background:var(--primary)"></i>This release: ${number.format(p.total)}</div>
-          <div class="tt-row"><i class="tt-swatch" style="background:var(--accent)"></i>Cumulative: ${number.format(p.cum)}</div>
-          <div class="tt-row" style="color:var(--muted);font-size:0.7rem">${dayLabel(String(p.date).slice(0, 10))}</div>`;
-        tooltipEl.hidden = false;
+        setTooltip(tooltipEl, String(p.tag), [
+          tooltipRow(`This release: ${number.format(p.total)}`, undefined, 'var(--primary)'),
+          tooltipRow(`Cumulative: ${number.format(p.cum)}`, undefined, 'var(--accent)'),
+          tooltipRow(dayLabel(String(p.date).slice(0, 10)), undefined, undefined, true),
+        ]);
         const x = e.clientX - rect.left + 12;
         const y = e.clientY - rect.top + 12;
         tooltipEl.style.left = `${Math.min(x, rect.width - 220)}px`;

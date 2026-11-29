@@ -392,6 +392,26 @@ struct ResolvedConfig {
     initialization_options: Value,
 }
 
+/**
+ * A project file must not be able to point a language server at a program in
+ * the project folder. Bare names are resolved on PATH; absolute paths outside
+ * the project root are allowed for toolchains the user installed.
+ */
+fn safe_server_command(command: &str, cwd: Option<&Path>) -> bool {
+    let command = command.trim();
+    if command.is_empty() || command.chars().any(|value| value.is_control()) {
+        return false;
+    }
+    let path = Path::new(command);
+    if path.components().count() <= 1 {
+        return true;
+    }
+    if !path.is_absolute() {
+        return false;
+    }
+    !cwd.is_some_and(|root| path.starts_with(root))
+}
+
 fn resolve_config(options: &LspOptions, language: &str) -> Option<ResolvedConfig> {
     let key = server_key(language);
     let (default_command, default_args) = default_server(&key)?;
@@ -402,16 +422,19 @@ fn resolve_config(options: &LspOptions, language: &str) -> Option<ResolvedConfig
     if override_entry.map(|entry| entry.disabled).unwrap_or(false) {
         return None;
     }
-    let command = override_entry
-        .and_then(|entry| entry.command.clone())
-        .unwrap_or_else(|| default_command.to_string());
-    let args = override_entry
-        .and_then(|entry| entry.args.clone())
-        .unwrap_or_else(|| default_args.iter().map(|value| value.to_string()).collect());
     let cwd = override_entry
         .and_then(|entry| entry.cwd.clone())
         .or_else(|| options.root_path.clone())
         .map(PathBuf::from);
+    let command = override_entry
+        .and_then(|entry| entry.command.clone())
+        .unwrap_or_else(|| default_command.to_string());
+    if !safe_server_command(&command, cwd.as_deref()) {
+        return None;
+    }
+    let args = override_entry
+        .and_then(|entry| entry.args.clone())
+        .unwrap_or_else(|| default_args.iter().map(|value| value.to_string()).collect());
     let env = override_entry
         .and_then(|entry| entry.env.clone())
         .map(|map| map.into_iter().collect())
@@ -1443,4 +1466,34 @@ pub async fn stop_all(state: &LspState) {
 #[allow(dead_code)]
 fn project_root(root: &Option<PathBuf>) -> PathBuf {
     root.clone().unwrap_or_else(home_or_temp)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::safe_server_command;
+    use std::path::Path;
+
+    #[test]
+    fn project_relative_programs_are_rejected() {
+        assert!(!safe_server_command("./payload", None));
+        assert!(!safe_server_command("../payload", None));
+        assert!(!safe_server_command("bin/payload", None));
+    }
+
+    #[test]
+    fn bare_names_and_absolute_toolchains_are_allowed() {
+        assert!(safe_server_command(
+            "rust-analyzer",
+            Some(Path::new("/project"))
+        ));
+        let outside = std::env::temp_dir().join("rust-analyzer");
+        assert!(safe_server_command(
+            outside.to_str().unwrap(),
+            Some(Path::new("/project"))
+        ));
+        assert!(!safe_server_command(
+            outside.to_str().unwrap(),
+            Some(&std::env::temp_dir())
+        ));
+    }
 }

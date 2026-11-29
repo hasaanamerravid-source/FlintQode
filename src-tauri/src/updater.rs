@@ -19,6 +19,7 @@ use std::path::Path;
 use std::process::Command;
 use std::thread::sleep;
 use std::time::Duration;
+use url::Url;
 
 const NETWORK_ATTEMPTS: u32 = 3;
 const RETRY_BASE_MS: u64 = 250;
@@ -26,8 +27,37 @@ const UPDATE_MANIFEST_URL: &str =
     "https://hasaanamerravid-source.github.io/FlintQode/assets/data/update-manifest.json";
 const RELEASE_API_URL: &str =
     "https://api.github.com/repos/hasaanamerravid-source/FlintQode/releases/latest";
-const RELEASE_DOWNLOAD_PREFIX: &str =
-    "https://github.com/hasaanamerravid-source/FlintQode/releases/download/";
+/** Accept only exact HTTPS release URLs from this project. */
+fn safe_update_url(url: &str) -> bool {
+    let Ok(parsed) = Url::parse(url) else {
+        return false;
+    };
+    if parsed.scheme() != "https" || parsed.host_str() != Some("github.com") {
+        return false;
+    }
+    if parsed.username() != "" || parsed.password().is_some() {
+        return false;
+    }
+    if parsed.query().is_some() || parsed.fragment().is_some() {
+        return false;
+    }
+    let path = parsed.path();
+    path.starts_with(RELEASE_PATH_PREFIX) && !path.contains("..")
+}
+
+const RELEASE_PATH_PREFIX: &str = "/hasaanamerravid-source/FlintQode/releases/download/";
+
+/** Accept only the update file name inside the app's temp folder. */
+fn safe_update_dest(dest: &str) -> bool {
+    let path = Path::new(dest);
+    if !path.is_absolute() || !path.starts_with(std::env::temp_dir()) {
+        return false;
+    }
+    let Some(name) = path.file_name().and_then(|value| value.to_str()) else {
+        return false;
+    };
+    name.starts_with("flintqode-update") && name.ends_with(".deb")
+}
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -247,7 +277,7 @@ fn update_from_json(body: &str, current_version: &str) -> Result<Option<UpdateIn
         .and_then(|value| value.as_str())
         .map(sha256_from_digest)
         .unwrap_or_default();
-    if !url.starts_with(RELEASE_DOWNLOAD_PREFIX) {
+    if !safe_update_url(&url) {
         return Err(format!(
             "release {tag} has an unexpected download URL for {name}"
         ));
@@ -327,19 +357,9 @@ fn download_update_blocking(url: &str, dest: &str, expected: &str) -> Result<Str
 fn install_update_blocking(path: &str, expected: &str) -> Result<String, String> {
     let result = (|| -> Result<String, String> {
         verify_checksum(path, expected)?;
-        // Try pkexec first (polkit prompt), fall back to a direct dpkg call.
-        let pkexec = run("pkexec", &["dpkg", "-i", path]);
-        if pkexec.is_ok() {
-            return pkexec.map_err(|error| error.message);
-        }
-        match run("dpkg", &["-i", path]) {
-            Ok(output) => Ok(output),
-            Err(dpkg) => Err(format!(
-                "pkexec: {}; dpkg: {}",
-                pkexec.unwrap_err().message,
-                dpkg.message
-            )),
-        }
+        // pkexec gives the user a real polkit prompt. No silent fallback: an
+        // unprivileged dpkg call can touch package state without consent.
+        run("pkexec", &["dpkg", "-i", path]).map_err(|error| error.message)
     })();
     if result.is_err() {
         let _ = std::fs::remove_file(path);
@@ -360,6 +380,12 @@ pub async fn app_download_update(
     dest: String,
     sha256: String,
 ) -> Result<String, String> {
+    if !safe_update_url(&url) {
+        return Err("the update URL is not a release download from this project".to_string());
+    }
+    if !safe_update_dest(&dest) {
+        return Err("the update destination is outside the app's temp folder".to_string());
+    }
     tauri::async_runtime::spawn_blocking(move || download_update_blocking(&url, &dest, &sha256))
         .await
         .map_err(|error| format!("update download failed: {error}"))?
@@ -367,6 +393,11 @@ pub async fn app_download_update(
 
 #[tauri::command]
 pub async fn app_install_update(path: String, sha256: String) -> Result<String, String> {
+    if !safe_update_dest(&path) {
+        return Err(
+            "only a downloaded update in the app's temp folder can be installed".to_string(),
+        );
+    }
     tauri::async_runtime::spawn_blocking(move || install_update_blocking(&path, &sha256))
         .await
         .map_err(|error| format!("update install failed: {error}"))?
@@ -376,7 +407,8 @@ pub async fn app_install_update(path: String, sha256: String) -> Result<String, 
 mod tests {
     use super::{
         download_update_blocking, install_update_blocking, is_newer, is_sha256, is_transient,
-        retry_transient, sha256_file, update_from_json, verify_checksum, CommandFailure,
+        retry_transient, safe_update_dest, safe_update_url, sha256_file, update_from_json,
+        verify_checksum, CommandFailure,
     };
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicU64, Ordering};
@@ -575,5 +607,32 @@ mod tests {
         }"#;
         let error = update_from_json(body, "1.4.7").unwrap_err();
         assert!(error.contains("unexpected download URL"));
+    }
+
+    #[test]
+    fn only_exact_https_release_urls_are_accepted() {
+        let good = "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.6.2/FlintQode_1.6.2_amd64.deb";
+        assert!(safe_update_url(good));
+        for bad in [
+            "file:///etc/passwd",
+            "http://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.6.2/a.deb",
+            "https://github.com.evil/hasaanamerravid-source/FlintQode/releases/download/v1.6.2/a.deb",
+            "https://user@github.com/hasaanamerravid-source/FlintQode/releases/download/v1.6.2/a.deb",
+            "https://github.com/hasaanamerravid-source/FlintQode/releases/download/../secret",
+            "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.6.2/a.deb?x=1",
+        ] {
+            assert!(!safe_update_url(bad), "accepted unsafe URL: {bad}");
+        }
+    }
+
+    #[test]
+    fn only_the_managed_temp_update_is_a_valid_destination() {
+        let managed = std::env::temp_dir().join("flintqode-update.deb");
+        assert!(safe_update_dest(managed.to_str().unwrap()));
+        assert!(!safe_update_dest(
+            std::env::temp_dir().join("secret.txt").to_str().unwrap()
+        ));
+        assert!(!safe_update_dest("/etc/passwd"));
+        assert!(!safe_update_dest("flintqode-update.deb"));
     }
 }

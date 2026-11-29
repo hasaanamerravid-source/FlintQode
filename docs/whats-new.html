@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>What's new — FlintQode</title>
-  <meta name="description" content="Fixes and changes in FlintQode v1.6.1." />
+  <meta name="description" content="Fixes and changes in FlintQode v1.6.2." />
   <link rel="canonical" href="https://hasaanamerravid-source.github.io/FlintQode/whats-new.html" />
   <link rel="stylesheet" href="assets/css/style.css" />
-  <link rel="icon" type="image/png" href="assets/img/logo.png" />
+  <link rel="icon" type="image/png" href="assets/img/favicon.png" />
   <noscript>
     <div style="padding:0.7rem 1rem;background:var(--surface-2);color:var(--ink-soft);text-align:center;font-size:0.85rem;">
       JavaScript is off. All content remains available.
@@ -18,7 +18,7 @@
   <a href="#main" class="skip-link">Skip to content</a>
   <header class="site-header">
     <div class="header-inner">
-      <a href="index.html" class="nav-brand"><img src="assets/img/logo.png" alt="" class="nav-logo" width="26" height="26" />Flint<span class="accent">Qode</span></a>
+      <a href="index.html" class="nav-brand"><img src="assets/img/logo.png" alt="" class="nav-logo" width="28" height="28" />Flint<span class="accent">Qode</span></a>
       <nav class="nav-links">
         <a href="index.html#features">Features</a>
         <a href="downloads.html">Downloads</a>
@@ -38,16 +38,24 @@
     <div class="section-inner">
       <div class="section-head">
         <span class="kicker">Release notes</span>
-        <h2>What's new in FlintQode 1.6.1</h2>
+        <h2>What's new in FlintQode 1.6.2</h2>
         <p>Released 2026-11-29.</p>
       </div>
       <div class="whats-new">
-        <h3>Changed</h3>
+        <h3>Fixed</h3>
         <ul>
-          <li><strong>A quieter native interface.</strong> Surfaces are solid, borders are one pixel, and glass, gradient, soft-shadow and motion effects are gone. The CodeMirror caret still blinks.</li>
-          <li><strong>Appearance upgrades stay predictable.</strong> Saved values no longer re-enable decorative effects after an update. Accent colour, density, UI scale, toolbar mode and syntax theme still work.</li>
-          <li><strong>Fewer settings to get lost in.</strong> Controls for corner radius, glass, gradient, shadows, animation and tab shape have been removed.</li>
-          <li><strong>Clearer wording.</strong> The app, website and all four translations now say “code editor” consistently.</li>
+          <li><strong>Hamburger menu actions.</strong> Menu rows are real buttons and use your actual editor profile. Value-taking Format commands now open concrete submenus, so they no longer do nothing when clicked.</li>
+          <li><strong>Arrow keys stop on release.</strong> Up, Down, Page Up and Page Down repeats are dropped once the physical key is released, including repeats already queued by a slow webview. Focus loss and hiding the window stop them too.</li>
+          <li><strong>Correct logo size.</strong> The title bar and welcome view use the canonical mark at an exact 18 px; the website screenshots were corrected to match.</li>
+          <li><strong>Quieter idle editor.</strong> The minimap follows document and viewport changes instead of polling every 120 ms.</li>
+        </ul>
+        <h3>Security</h3>
+        <ul>
+          <li>A project's <code>.flintqode.json</code> can no longer choose programs or working directories until you trust that folder in the current session; language-server commands cannot point inside the project.</li>
+          <li>Updates accept only exact HTTPS GitHub release URLs and a managed temporary <code>.deb</code>; installation requires the polkit prompt and has no silent fallback.</li>
+          <li>Compiled Run File binaries are reserved atomically in an owner-only directory, so a pre-placed symlink cannot redirect the compiler or the run step.</li>
+          <li>HTML export uses the same sanitiser as the markdown preview, and file names are escaped. Git blame separates paths with <code>--</code>, branch names are validated, and website download URLs are allowlisted.</li>
+          <li><code>esbuild</code> was updated. <code>npm audit</code> reports 0 vulnerabilities and the JavaScript tree has no duplicate packages.</li>
         </ul>
         <h3>Not changed</h3>
         <ul>
@@ -58,7 +66,7 @@
           <li>The full frontend gate and Rust checks pass before the installers are built.</li>
         </ul>
         <p style="margin-top:var(--space-4);">
-          <a href="downloads.html" class="btn btn-primary" data-download="primary">Download 1.6.1</a>
+          <a href="downloads.html" class="btn btn-primary" data-download="primary">Download 1.6.2</a>
           <a href="https://github.com/hasaanamerravid-source/FlintQode/blob/main/CHANGELOG.md" class="btn btn-ghost" target="_blank" rel="noopener">Full changelog</a>
         </p>
       </div>
