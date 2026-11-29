@@ -1,41 +1,41 @@
 {
-  "version": "1.6.1",
-  "tag": "v1.6.1",
+  "version": "1.6.2",
+  "tag": "v1.6.2",
   "assets": [
     {
-      "name": "FlintQode_1.6.1_amd64.deb",
-      "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.6.1/FlintQode_1.6.1_amd64.deb",
-      "sha256": "e6b9f91e0da380d230ade4152343461628ee03ca2a4291a1e77c2936b2f6d1d3"
+      "name": "FlintQode_1.6.2_amd64.deb",
+      "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.6.2/FlintQode_1.6.2_amd64.deb",
+      "sha256": "d61d0ba73416e5f34b275f04f0b6f5ee92a02f0d8e787471b7b144c0e39b087a"
     },
     {
-      "name": "FlintQode_1.6.1_amd64.AppImage",
-      "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.6.1/FlintQode_1.6.1_amd64.AppImage",
-      "sha256": "2a3a034fb91049a3134ff8dfcfba351abdc85a6a419b5afca15c7daa3bc2e321"
+      "name": "FlintQode_1.6.2_amd64.AppImage",
+      "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.6.2/FlintQode_1.6.2_amd64.AppImage",
+      "sha256": "ba8626c74c3af30133230ded58edb0625cf3248e499b4ac0d44902e87ff051b5"
     },
     {
-      "name": "FlintQode-1.6.1-1.x86_64.rpm",
-      "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.6.1/FlintQode-1.6.1-1.x86_64.rpm",
-      "sha256": "20495457f66b01db7cff18d791c508e105ba98b56e7f70ffc2ffc4978a529876"
+      "name": "FlintQode-1.6.2-1.x86_64.rpm",
+      "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.6.2/FlintQode-1.6.2-1.x86_64.rpm",
+      "sha256": "2823797b32444b8d47d04a5620d87c8cca4c08606a64813252b79b8cd73ba16e"
     },
     {
-      "name": "FlintQode_1.6.1_x64-setup.exe",
-      "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.6.1/FlintQode_1.6.1_x64-setup.exe",
-      "sha256": "5dd843e59935765277697144429687092f2db4a8e0bb65384e6fd4c5e5f7d47d"
+      "name": "FlintQode_1.6.2_x64-setup.exe",
+      "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.6.2/FlintQode_1.6.2_x64-setup.exe",
+      "sha256": "f75cc4874bc06f1b9877fe6c8d4a7e6ed89d1ab74995f3e48df54918db626b7d"
     },
     {
-      "name": "FlintQode_1.6.1_x64_en-US.msi",
-      "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.6.1/FlintQode_1.6.1_x64_en-US.msi",
-      "sha256": "1adc82cee71e7fde4924573570320b4e74d78f3b9a42ff24462d929368fd7bb8"
+      "name": "FlintQode_1.6.2_x64_en-US.msi",
+      "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.6.2/FlintQode_1.6.2_x64_en-US.msi",
+      "sha256": "3e0440f7d75fed9d767de4d286b6bd96c4ae45904911308dca29e7f9e4bb8a59"
     },
     {
-      "name": "FlintQode_1.6.1_aarch64.dmg",
-      "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.6.1/FlintQode_1.6.1_aarch64.dmg",
-      "sha256": "6573a1e41b827a45568c2cab3d836c2c716af3a1aa52b7e34ff18504f85034ba"
+      "name": "FlintQode_1.6.2_aarch64.dmg",
+      "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.6.2/FlintQode_1.6.2_aarch64.dmg",
+      "sha256": "1893034b4b2054df6e32d25f97d7d1e964501f3f8638c915758a48fd9511873a"
     },
     {
       "name": "FlintQode_aarch64.app.tar.gz",
-      "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.6.1/FlintQode_aarch64.app.tar.gz",
-      "sha256": "f06066388fcc9aa4f23392feb0c98772a69e5e2ab29176620f0dba69778576fa"
+      "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.6.2/FlintQode_aarch64.app.tar.gz",
+      "sha256": "b0933ec09883db8607a46ead7c43c4ff7f279e80d3d24b0e886bfbbf980f1d66"
     }
   ]
 }
