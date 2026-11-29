@@ -1,0 +1,81 @@
+name: flintqode
+title: FlintQode
+base: core22
+version: '1.6.0'
+summary: Native code editor with Markdown and a terminal
+description: |
+  FlintQode is a native desktop code editor built with Tauri 2, Rust, SolidJS 2
+  and CodeMirror 6. It brings source code, Markdown notes, 100+ syntax modes,
+  project search, language-server diagnostics, a terminal and Run File into one
+  window. It uses the operating system webview and is free and open source.
+
+license: MIT
+website:
+  - https://hasaanamerravid-source.github.io/FlintQode/
+source-code:
+  - https://github.com/hasaanamerravid-source/FlintQode
+issues:
+  - https://github.com/hasaanamerravid-source/FlintQode/issues
+icon: src-tauri/icons/icon.png
+
+grade: stable
+confinement: strict
+
+architectures:
+  - build-on: amd64
+
+layout:
+  /usr/lib/$SNAPCRAFT_ARCH_TRIPLET/webkit2gtk-4.1:
+    bind: $SNAP/usr/lib/$SNAPCRAFT_ARCH_TRIPLET/webkit2gtk-4.1
+
+apps:
+  flintqode:
+    command: usr/bin/flintqode
+    desktop: usr/share/applications/FlintQode.desktop
+    extensions: [gnome]
+    plugs:
+      - home
+      - network
+      - network-bind
+      - removable-media
+
+package-repositories:
+  - type: apt
+    components: [main]
+    suites: [noble]
+    key-id: 78E1918602959B9C59103100F1831DDAFC42E99D
+    url: https://ppa.launchpad.net/snappy-dev/snapcraft-daily/ubuntu
+
+parts:
+  flintqode:
+    plugin: dump
+    source: .
+    source-type: local
+    build-snaps:
+      - node/22/stable
+      - rustup/latest/stable
+    build-packages:
+      - build-essential
+      - git
+      - curl
+      - wget
+      - file
+      - dpkg
+      - libwebkit2gtk-4.1-dev
+      - libxdo-dev
+      - libssl-dev
+      - libayatana-appindicator3-dev
+      - librsvg2-dev
+    stage-packages:
+      - libwebkit2gtk-4.1-0
+      - libayatana-appindicator3-1
+    override-build: |
+      set -eu
+      rustup default stable
+      npm ci
+      npm run tauri build -- --bundles deb
+      dpkg -x src-tauri/target/release/bundle/deb/*.deb "$CRAFT_PART_INSTALL/"
+      sed -i -e 's|^Comment=.*|Comment=Native code editor with Markdown and a terminal|' \
+        "$CRAFT_PART_INSTALL/usr/share/applications/FlintQode.desktop"
+      sed -i -e 's|^Icon=flintqode$|Icon=/usr/share/icons/hicolor/32x32/apps/flintqode.png|' \
+        "$CRAFT_PART_INSTALL/usr/share/applications/FlintQode.desktop"

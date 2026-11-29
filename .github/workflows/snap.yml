@@ -1,0 +1,45 @@
+name: Build and publish snap
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Snap Store channel
+        required: true
+        default: edge
+        type: choice
+        options:
+          - edge
+          - beta
+          - candidate
+          - stable
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  snap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Snap Store credentials
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "Add SNAPCRAFT_STORE_CREDENTIALS to the repository secrets."
+            exit 1
+          fi
+
+      - uses: canonical/action-build@v1
+        id: snapcraft
+
+      - uses: canonical/action-publish@v1
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        with:
+          snap: ${{ steps.snapcraft.outputs.snap }}
+          release: ${{ github.event_name == 'release' && 'stable' || inputs.channel || 'edge' }}
