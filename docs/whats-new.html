@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>What's new — FlintQode</title>
-  <meta name="description" content="Fixes and changes in FlintQode v1.6.0." />
+  <meta name="description" content="Fixes and changes in FlintQode v1.6.1." />
   <link rel="canonical" href="https://hasaanamerravid-source.github.io/FlintQode/whats-new.html" />
   <link rel="stylesheet" href="assets/css/style.css" />
   <link rel="icon" type="image/png" href="assets/img/logo.png" />
@@ -38,27 +38,27 @@
     <div class="section-inner">
       <div class="section-head">
         <span class="kicker">Release notes</span>
-        <h2>What's new in FlintQode 1.6.0</h2>
-        <p>Released 2026-11-27.</p>
+        <h2>What's new in FlintQode 1.6.1</h2>
+        <p>Released 2026-11-29.</p>
       </div>
       <div class="whats-new">
-        <h3>Added</h3>
-        <ul>
-          <li><strong>Path commands.</strong> Copy the active file's absolute path, copy its path relative to the open workspace, or reveal the file in your file manager. All three are in the File menu and the command palette.</li>
-          <li><strong>Workspace recall.</strong> Recent workspace folders appear in the command palette. “Reopen last workspace” brings back the most recent folder without opening a picker.</li>
-          <li><strong>Selection tools.</strong> Expand the selection to a word or a line, and select every match of the word under the caret. They use the existing editor state and need no new panel.</li>
-          <li><strong>Opt-in save behaviour.</strong> Save all changed files before Run File, or save the active file when the window loses focus. Both settings are off by default.</li>
-        </ul>
         <h3>Changed</h3>
         <ul>
-          <li>Opening a workspace records the folder in settings. Recent workspaces whose folders no longer exist are dropped at startup.</li>
+          <li><strong>A quieter native interface.</strong> Surfaces are solid, borders are one pixel, and glass, gradient, soft-shadow and motion effects are gone. The CodeMirror caret still blinks.</li>
+          <li><strong>Appearance upgrades stay predictable.</strong> Saved values no longer re-enable decorative effects after an update. Accent colour, density, UI scale, toolbar mode and syntax theme still work.</li>
+          <li><strong>Fewer settings to get lost in.</strong> Controls for corner radius, glass, gradient, shadows, animation and tab shape have been removed.</li>
+          <li><strong>Clearer wording.</strong> The app, website and all four translations now say “code editor” consistently.</li>
+        </ul>
+        <h3>Not changed</h3>
+        <ul>
+          <li>Run File still only saves, then runs. It never stops an active process.</li>
         </ul>
         <h3>Verification</h3>
         <ul>
-          <li>New regression tests cover path handling, workspace recall, selection ranges and the two save settings. The full frontend gate and Rust checks pass.</li>
+          <li>The full frontend gate and Rust checks pass before the installers are built.</li>
         </ul>
         <p style="margin-top:var(--space-4);">
-          <a href="downloads.html" class="btn btn-primary" data-download="primary">Download 1.6.0</a>
+          <a href="downloads.html" class="btn btn-primary" data-download="primary">Download 1.6.1</a>
           <a href="https://github.com/hasaanamerravid-source/FlintQode/blob/main/CHANGELOG.md" class="btn btn-ghost" target="_blank" rel="noopener">Full changelog</a>
         </p>
       </div>

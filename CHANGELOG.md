@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.1] - 2026-11-29
+
+### Changed
+- Flattened the native interface. Surfaces are solid, borders are one pixel, and glass, gradients, soft shadows and interface motion are no longer part of the UI. The CodeMirror caret still blinks.
+- Older appearance settings no longer bring decorative effects back after an upgrade. Accent colour, density, UI scale, toolbar mode and syntax theme continue to work.
+- Removed the appearance controls for corner radius, glass, gradient, shadows, animation and tab shape.
+- Updated app, website and translated copy to say “code editor” consistently.
+
 ## [1.6.0] - 2026-11-27
 
 ### Added

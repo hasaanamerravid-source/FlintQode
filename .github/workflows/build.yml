@@ -129,17 +129,15 @@ jobs:
           tagName: v__VERSION__
           releaseName: 'FlintQode v__VERSION__'
           releaseBody: |
-            FlintQode v1.6.0 — small path, workspace and selection tools.
-
-            Added:
-            - Copy the active file's absolute path or its path relative to the open workspace.
-            - Reveal the active file in the file manager.
-            - Recent workspaces in the command palette and a Reopen last workspace command.
-            - Expand selection to word or line, and select all matches of the current word.
-            - Two opt-in settings: save all files before Run File, and save the active file when the window loses focus. Both are off by default.
+            FlintQode v1.6.1 — a quieter, flatter native interface.
 
             Changed:
-            - Opening a workspace records it in settings; missing folders are dropped at startup.
+            - The native UI is now flat and still: solid surfaces, one-pixel borders, and no glass, gradient, soft-shadow or motion effects.
+            - Saved appearance values no longer re-enable decorative effects after an upgrade. Accent colour, density, scale and syntax theme still work.
+            - App, website and translated copy now say "code editor" consistently.
+
+            Not changed:
+            - Run File still only saves, then runs. It never stops an active process.
 
             Installers: Linux (.deb, .AppImage, .rpm), Windows (.exe, .msi) and macOS (.dmg).
             See CHANGELOG.md for the full release notes.
