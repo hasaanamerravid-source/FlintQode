@@ -3,47 +3,39 @@
  * this module adds reactive access to the current UI language.
  */
 import {
-  DEFAULT_LOCALE,
   formatDate,
   formatNumber,
   formatTime,
   interpolate,
-  isLocaleId,
   localeDirection,
   localeInfo,
   LOCALES,
   translate,
   translateWith,
-  translationProgress,
   type LocaleId,
   type MessageKey,
   type TranslationParams,
 } from '@shared/i18n'
-import { useAppStore } from '../store/app'
 
 export type { LocaleId, MessageKey } from '@shared/i18n'
-export { LOCALES, localeInfo, translationProgress, formatDate, formatNumber, formatTime, localeDirection }
+export { LOCALES, localeInfo, formatDate, formatNumber, formatTime, localeDirection }
+
+/** The only interface language that ships today. */
+const UI_LOCALE: LocaleId = 'en'
 
 /** Non-reactive language snapshot, for commands and other plain modules. */
 export function currentLocale(): LocaleId {
-  const language = useAppStore.getState().settings.language
-  return isLocaleId(language) ? language : DEFAULT_LOCALE
-}
-
-/** Reactive language read — call it inside a component or effect. */
-function reactiveLocale(): LocaleId {
-  const language = useAppStore().settings.language
-  return isLocaleId(language) ? language : DEFAULT_LOCALE
+  return UI_LOCALE
 }
 
 /** Reactive translation. Safe to call as `t('key')` inside JSX. */
 export function t(key: MessageKey, params?: TranslationParams): string {
-  return translate(reactiveLocale(), key, params)
+  return translate(UI_LOCALE, key, params)
 }
 
 /** Reactive translation with fallback. */
 export function tWith(key: MessageKey, fallback: string, params?: TranslationParams): string {
-  return translateWith(reactiveLocale(), key, fallback, params)
+  return translateWith(UI_LOCALE, key, fallback, params)
 }
 
 export function useT(): (key: MessageKey, params?: TranslationParams) => string {
@@ -63,7 +55,7 @@ export function sectionKey(id: string): MessageKey {
 }
 
 export function useLocale(): LocaleId {
-  return reactiveLocale()
+  return UI_LOCALE
 }
 
 export function applyDocumentLocale(locale: string | undefined): void {
@@ -72,18 +64,6 @@ export function applyDocumentLocale(locale: string | undefined): void {
   root.lang = info.tag
   root.dir = info.direction
   root.dataset.locale = info.id
-}
-
-export async function setLocale(locale: LocaleId): Promise<void> {
-  const store = useAppStore.getState()
-  store.setSettings({ language: locale })
-  applyDocumentLocale(locale)
-  await store.saveSettings()
-  try {
-    await window.api.menu.setLocale(locale)
-  } catch {
-    /* native menu is optional */
-  }
 }
 
 export { interpolate }

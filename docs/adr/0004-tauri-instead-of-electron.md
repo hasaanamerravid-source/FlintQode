@@ -22,7 +22,7 @@ FlintQode 2 uses **Tauri 2**:
 * the native layer is Rust (`src-tauri/src/*.rs`);
 * the interface is built with SolidJS 2 + CodeMirror 6 and bundled by Vite 8;
 * the system webview is used (WebView2 on Windows, WebKitGTK on Linux, WKWebView on macOS);
-* the dialogs and the clipboard come from the official Tauri plugins;
+* the dialogs and the clipboard come from the official Tauri permissions;
 * the window is still undecorated and drawn by the application (see ADR 1).
 
 The existing renderer was written against a promise-based `window.api` contract. Instead of

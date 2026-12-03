@@ -1,13 +1,13 @@
 {
   "name": "flintqode",
-  "version": "1.6.2",
+  "version": "1.7.0",
   "description": "FlintQode - a native desktop code editor for code, Markdown and plain text",
   "author": "FlintQode",
   "license": "MIT",
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=26.0.0"
   },
   "scripts": {
     "dev": "vite",
@@ -27,8 +27,6 @@
     "test:unit": "node --import ./scripts/register-ts.mjs --test tests/*.test.mts",
     "icons": "tauri icon src-tauri/icons/icon-source.png",
     "i18n:check": "node scripts/i18n.mjs check",
-    "i18n:coverage": "node scripts/i18n.mjs coverage",
-    "i18n:template": "node scripts/i18n.mjs template",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"scripts/*.{mjs,js}\" \"tests/*.mts\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"scripts/*.{mjs,js}\" \"tests/*.mts\"",
     "check": "npm run format:check && npm run typecheck && npm run i18n:check && npm run manifest:check && npm run test:unit && npm run build"
@@ -65,7 +63,6 @@
     "@codemirror/lint": "^6.9.7",
     "@codemirror/search": "^6.7.2",
     "@codemirror/state": "^6.7.6",
-    "@codemirror/theme-one-dark": "^6.1.3",
     "@codemirror/view": "^6.43.14",
     "@lezer/highlight": "^1.2.5",
     "@solidjs/web": "^2.0.3",
@@ -73,7 +70,6 @@
     "@tauri-apps/plugin-clipboard-manager": "^2.5.0",
     "@tauri-apps/plugin-dialog": "^2.8.4",
     "@xterm/addon-fit": "^0.11.0",
-    "@xterm/addon-search": "^0.16.0",
     "@xterm/addon-web-links": "^0.12.0",
     "@xterm/xterm": "^6.0.0",
     "codemirror": "^6.0.2",

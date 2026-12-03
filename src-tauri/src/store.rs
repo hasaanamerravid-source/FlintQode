@@ -31,16 +31,6 @@ pub struct AppInfo {
     pub user_data: String,
 }
 
-#[derive(Debug, Serialize)]
-pub struct PluginManifest {
-    pub id: String,
-    pub name: String,
-    pub version: String,
-    pub description: String,
-    pub path: String,
-    pub source: String,
-}
-
 pub fn app_data(app: &AppHandle) -> Result<PathBuf, String> {
     let directory = app
         .path()
@@ -251,54 +241,6 @@ pub async fn recent_clear(app: AppHandle) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || recent_write(&app, &[]))
         .await
         .map_err(|error| error.to_string())?
-}
-
-#[tauri::command]
-pub async fn plugins_list(app: AppHandle) -> Result<Vec<PluginManifest>, String> {
-    tauri::async_runtime::spawn_blocking(move || plugins_list_blocking(&app))
-        .await
-        .map_err(|error| error.to_string())?
-}
-
-fn plugins_list_blocking(app: &AppHandle) -> Result<Vec<PluginManifest>, String> {
-    let root = app_data(app)?.join("plugins");
-    let Ok(entries) = fs::read_dir(&root) else {
-        return Ok(Vec::new());
-    };
-    let mut dirs: Vec<PathBuf> = entries
-        .flatten()
-        .map(|entry| entry.path())
-        .filter(|path| path.is_dir())
-        .collect();
-    dirs.sort();
-
-    let mut plugins = Vec::new();
-    for directory in dirs {
-        let entry = directory.join("plugin.js");
-        let Ok(source) = fs::read_to_string(&entry) else {
-            continue;
-        };
-        let manifest = read_value(&directory.join("plugin.json")).unwrap_or(Value::Null);
-        let text = |key: &str| {
-            manifest
-                .get(key)
-                .and_then(Value::as_str)
-                .map(str::to_string)
-        };
-        let folder_name = directory
-            .file_name()
-            .map(|name| name.to_string_lossy().to_string())
-            .unwrap_or_default();
-        plugins.push(PluginManifest {
-            id: text("id").unwrap_or_else(|| folder_name.clone()),
-            name: text("name").unwrap_or_else(|| folder_name.clone()),
-            version: text("version").unwrap_or_else(|| "0.0.0".to_string()),
-            description: text("description").unwrap_or_default(),
-            path: directory.to_string_lossy().to_string(),
-            source,
-        });
-    }
-    Ok(plugins)
 }
 
 /// Write a renderer failure into the native log.

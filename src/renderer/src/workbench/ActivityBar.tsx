@@ -16,12 +16,11 @@ interface Entry {
 
 // Problems and Run & output live in the bottom panel. Showing them here too
 // duplicated the same actions in two places, so the rail stays focused on
-// navigation: project, search, structure and extensions.
+// navigation: project, search and structure.
 const ENTRIES: Entry[] = [
   { id: 'files', label: 'panel.files', icon: 'explorer' },
   { id: 'search', label: 'panel.search', icon: 'search' },
   { id: 'outline', label: 'panel.structure', icon: 'outline' },
-  { id: 'plugins', label: 'panel.plugins', icon: 'plugins' },
 ]
 
 export function ActivityBar(): JSX.Element {

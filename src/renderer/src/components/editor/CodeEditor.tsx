@@ -27,11 +27,13 @@ import {
   SearchQuery,
 } from '@codemirror/search'
 import {
+  acceptCompletion,
   autocompletion,
   closeBrackets,
   closeBracketsKeymap,
   completeAnyWord,
   completionKeymap,
+  completionStatus,
   type Completion,
   type CompletionResult,
   type CompletionSource,
@@ -399,6 +401,12 @@ export function CodeEditor(props: CodeEditorProps): JSX.Element {
           },
         }),
         keymap.of([
+          // Tab accepts the highlighted suggestion, as in every other editor.
+          // Returning false leaves Tab to `indentWithTab` when no list is open.
+          {
+            key: 'Tab',
+            run: (view) => (completionStatus(view.state) === 'active' ? acceptCompletion(view) : false),
+          },
           ...closeBracketsKeymap,
           ...defaultKeymap,
           ...searchKeymap,
@@ -547,6 +555,8 @@ export function CodeEditor(props: CodeEditorProps): JSX.Element {
 
     const view = new EditorView({ state, parent: host })
     viewRef = view
+    const prose = tab.language === 'markdown' || tab.language === 'text'
+    view.contentDOM.spellcheck = settingsNow.spellcheck && prose
     if (typeof tab.cursor === 'number' && tab.cursor > 0) {
       const pos = Math.min(tab.cursor, view.state.doc.length)
       view.dispatch({ selection: { anchor: pos } })
@@ -763,6 +773,10 @@ export function CodeEditor(props: CodeEditorProps): JSX.Element {
           scrollPastEndCompartment.reconfigure(current.scrollPastEnd ? scrollPastEnd() : []),
         ],
       })
+      // Spellcheck belongs to prose, not to code: turn the native checker on
+      // only for Markdown and plain text when the setting is enabled.
+      const prose = props.tab.language === 'markdown' || props.tab.language === 'text'
+      view.contentDOM.spellcheck = current.spellcheck && prose
     },
   )
 

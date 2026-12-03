@@ -13,7 +13,6 @@ import type {
   Eol,
   FilePayload,
   OpenDialogOptions,
-  PluginManifest,
   SaveDialogOptions,
   SessionState,
   Settings,
@@ -198,10 +197,6 @@ export interface FlintQodeApi {
     save(settings: Settings): Promise<void>
   }
 
-  plugins: {
-    list(): Promise<PluginManifest[]>
-  }
-
   clipboard: {
     readText(): Promise<string>
     writeText(text: string): Promise<boolean>
@@ -215,7 +210,6 @@ export interface FlintQodeApi {
   menu: {
     setRecent(paths: string[]): Promise<boolean>
     setProfile(profile: string): Promise<boolean>
-    setLocale(locale: string): Promise<boolean>
     setKeybindings(bindings: Record<string, string>): Promise<boolean>
     accelerators(): Promise<string[]>
   }

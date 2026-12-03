@@ -9,7 +9,7 @@ and on environment variables that the Tauri shell does not have.
 | --- | --- | --- |
 | Formatting | `npm run format:check` | Prettier over the TypeScript, CSS and scripts |
 | Types | `npm run typecheck` | The renderer, the shared code and `vite.config.ts` |
-| Translations | `npm run i18n:check` | Every locale matches the English catalogue |
+| Translations | `npm run i18n:check` | The English catalogue is valid (keys, values, placeholders) |
 | Unit tests | `npm run test:unit` | The pure logic: translations, transforms, shortcuts, messages |
 | Renderer build | `npm run build` | The Vite production bundle in `dist/` |
 | Native build | `cd src-tauri && cargo check` | The Rust commands, services and window setup |
@@ -39,14 +39,16 @@ The sources of the project are imported directly, without a build step.
 
 * resolves the path aliases of the project (`@shared/*` → `src/shared`, `@/*` →
   `src/renderer/src`) and the imports without a file extension,
-* transpiles TypeScript with the installed `typescript` package (Node 20 cannot strip types
-  itself; `module.register()` works on Node 20.6 and later, unlike `registerHooks()`),
-* turns a JSON file into an ES module, so that the catalogues of the translation can be
+* transpiles TypeScript with the installed `typescript` package, so the loader stays
+  independent of the type-stripping support of the runtime,
+* turns a CSS file into an empty module, so the unit tests can import the styles of the
+  renderer without a browser,
+* turns a JSON file into an ES module, so that the catalogue of the translation can be
   imported the way the bundler imports them.
 
 | File | What it checks |
 | --- | --- |
-| `tests/i18n.test.mts` | `src/shared/i18n/index.ts`: the list of the locales, the fallback to English for a missing key or an unknown language, the placeholders, the direction of a right-to-left language, the progress of a language, the format of a date and a number. |
+| `tests/i18n.test.mts` | `src/shared/i18n/index.ts`: the list of the locales, the fallback to English for a missing key or an unknown language, the placeholders, the direction of a right-to-left language, the format of a date and a number. |
 | `tests/keybindings.test.mts` | `src/renderer/src/core/keybindings.ts`: reading a shortcut, the names of the modifiers, a shortcut that ends with a plus (`Ctrl++`), a shortcut without a key, and the import of the shortcuts of another editor. |
 | `tests/transforms.test.mts` | `src/renderer/src/core/transforms.ts`: sorting (the line ending and the trailing newline are kept), removing the duplicated and the empty lines, trimming the trailing whitespace, joining the lines, changing the case, the line numbers, and the counting of the occurrences (case, whole word, overlapping, special characters). |
 

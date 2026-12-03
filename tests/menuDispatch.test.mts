@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { registerBuiltinCommands } from '../src/renderer/src/core/builtinCommands'
-import { getCommand } from '../src/renderer/src/core/commands'
+import { getCommand, getShortcutMap } from '../src/renderer/src/core/commands'
 import { MENU_SECTIONS, type MenuItem } from '../src/renderer/src/core/menuStructure'
 
 registerBuiltinCommands()
@@ -37,6 +37,16 @@ test('separator ids are unique', () => {
     .filter((item) => item.separator)
     .map((item) => item.id)
   assert.equal(new Set(ids).size, ids.length)
+})
+
+test('no two commands claim the same default shortcut', () => {
+  const owner = new Map<string, string>()
+  for (const [id, shortcut] of Object.entries(getShortcutMap())) {
+    const chord = shortcut.toLowerCase()
+    const existing = owner.get(chord)
+    assert.equal(existing, undefined, `${id} and ${existing} both use ${shortcut}`)
+    owner.set(chord, id)
+  }
 })
 
 test('commands that need a value are real submenus', () => {

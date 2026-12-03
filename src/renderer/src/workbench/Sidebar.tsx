@@ -15,7 +15,6 @@ import { RunView } from './RunView'
 const ExplorerView = lazy(() => import('./views/ExplorerView').then((module) => ({ default: module.ExplorerView })))
 const SearchView = lazy(() => import('./views/SearchView').then((module) => ({ default: module.SearchView })))
 const OutlineView = lazy(() => import('./views/OutlineView').then((module) => ({ default: module.OutlineView })))
-const PluginsView = lazy(() => import('./views/PluginsView').then((module) => ({ default: module.PluginsView })))
 
 export function Sidebar(): JSX.Element {
   const panel = createMemo(() => useAppStore().sidePanel)
@@ -74,11 +73,6 @@ export function Sidebar(): JSX.Element {
               title={active()?.name}
               onOpenLine={(line) => getEditor(activeTabId())?.goToLine(Math.max(1, line))}
             />
-          </Match>
-          <Match when={panel() === 'plugins'}>
-            <Loading fallback={<div class="empty-state">{t('common.loading')}</div>}>
-              <PluginsView />
-            </Loading>
           </Match>
           <Match when={panel() === 'problems'}>
             <ProblemsView problems={problems} onSelect={(problem) => void jumpToProblem(problem)} />

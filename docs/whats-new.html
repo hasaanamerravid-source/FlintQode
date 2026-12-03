@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>What's new — FlintQode</title>
-  <meta name="description" content="Fixes and changes in FlintQode v1.6.2." />
+  <meta name="description" content="Fixes and changes in FlintQode v1.7.0." />
   <link rel="canonical" href="https://hasaanamerravid-source.github.io/FlintQode/whats-new.html" />
   <link rel="stylesheet" href="assets/css/style.css" />
   <link rel="icon" type="image/png" href="assets/img/favicon.png" />
@@ -38,24 +38,29 @@
     <div class="section-inner">
       <div class="section-head">
         <span class="kicker">Release notes</span>
-        <h2>What's new in FlintQode 1.6.2</h2>
-        <p>Released 2026-11-29.</p>
+        <h2>What's new in FlintQode 1.7.0</h2>
+        <p>Released 2026-12-03.</p>
       </div>
       <div class="whats-new">
+        <h3>Removed</h3>
+        <ul>
+          <li>The extensions marketplace and plugin runtime. The interface no longer lists, installs or runs editor plugins, and the Extensions sidebar view is gone.</li>
+          <li>The character map, macros and the second sound set. One built-in sound set remains, off by default.</li>
+        </ul>
         <h3>Fixed</h3>
         <ul>
-          <li><strong>Hamburger menu actions.</strong> Menu rows are real buttons and use your actual editor profile. Value-taking Format commands now open concrete submenus, so they no longer do nothing when clicked.</li>
-          <li><strong>Arrow keys stop on release.</strong> Up, Down, Page Up and Page Down repeats are dropped once the physical key is released, including repeats already queued by a slow webview. Focus loss and hiding the window stop them too.</li>
-          <li><strong>Correct logo size.</strong> The title bar and welcome view use the canonical mark at an exact 18 px; the website screenshots were corrected to match.</li>
-          <li><strong>Quieter idle editor.</strong> The minimap follows document and viewport changes instead of polling every 120 ms.</li>
+          <li><strong>Tab accepts the open completion.</strong> Before, Tab always indented and Enter accepted, so a suggestion that needed accepting was reached the wrong way.</li>
+          <li><strong>Bookmarks moved off an overloaded shortcut.</strong> <code>F2</code> was claimed by both Rename Symbol and Next Bookmark; bookmarks now use <code>Alt+F2</code> and <code>Alt+Shift+F2</code>.</li>
+          <li><strong>Transpose moved off an overloaded shortcut.</strong> <code>Ctrl+T</code> was claimed by both Workspace Symbols and Transpose Characters; the unadvertised transpose binding was removed.</li>
+          <li><strong>Trim trailing whitespace edits the buffer</strong> before the save flush, so the file and the editor cannot disagree.</li>
+        </ul>
+        <h3>Changed</h3>
+        <ul>
+          <li>The interface ships in English only. The catalogue and runtime stay in place, and the language settings are no longer offered.</li>
         </ul>
         <h3>Security</h3>
         <ul>
-          <li>A project's <code>.flintqode.json</code> can no longer choose programs or working directories until you trust that folder in the current session; language-server commands cannot point inside the project.</li>
-          <li>Updates accept only exact HTTPS GitHub release URLs and a managed temporary <code>.deb</code>; installation requires the polkit prompt and has no silent fallback.</li>
-          <li>Compiled Run File binaries are reserved atomically in an owner-only directory, so a pre-placed symlink cannot redirect the compiler or the run step.</li>
-          <li>HTML export uses the same sanitiser as the markdown preview, and file names are escaped. Git blame separates paths with <code>--</code>, branch names are validated, and website download URLs are allowlisted.</li>
-          <li><code>esbuild</code> was updated. <code>npm audit</code> reports 0 vulnerabilities and the JavaScript tree has no duplicate packages.</li>
+          <li>The plugin runtime, which could run editor code with full bridge access, is no longer installed or executed.</li>
         </ul>
         <h3>Not changed</h3>
         <ul>
@@ -66,7 +71,7 @@
           <li>The full frontend gate and Rust checks pass before the installers are built.</li>
         </ul>
         <p style="margin-top:var(--space-4);">
-          <a href="downloads.html" class="btn btn-primary" data-download="primary">Download 1.6.2</a>
+          <a href="downloads.html" class="btn btn-primary" data-download="primary">Download 1.7.0</a>
           <a href="https://github.com/hasaanamerravid-source/FlintQode/blob/main/CHANGELOG.md" class="btn btn-ghost" target="_blank" rel="noopener">Full changelog</a>
         </p>
       </div>

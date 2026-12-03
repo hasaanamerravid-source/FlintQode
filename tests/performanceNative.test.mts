@@ -46,14 +46,7 @@ const heavyCommands: Record<string, string[]> = {
     'fs_read_text_file',
     'fs_write_text_file',
   ],
-  '../src-tauri/src/store.rs': [
-    'settings_load',
-    'recent_list',
-    'recent_add',
-    'recent_clear',
-    'plugins_list',
-    'report_error',
-  ],
+  '../src-tauri/src/store.rs': ['settings_load', 'recent_list', 'recent_add', 'recent_clear', 'report_error'],
 }
 
 for (const [path, names] of Object.entries(heavyCommands)) {

@@ -106,6 +106,12 @@ export function load(url, context, nextLoad) {
     return { format: 'module', source: `export default ${source};\n`, shortCircuit: true }
   }
 
+  // Stylesheets are imported for their side effects in the renderer. The unit
+  // tests do not render CSS, so an empty module is enough.
+  if (url.endsWith('.css')) {
+    return { format: 'module', source: '', shortCircuit: true }
+  }
+
   if (/\.(ts|tsx|mts)$/.test(url)) {
     const file = fileURLToPath(url)
     const source = readFileSync(file, 'utf8')

@@ -128,30 +128,10 @@ export type SyntaxColorKey =
 
 /** Look and feel options, all live-editable. */
 export interface Appearance {
-  /** Corner radius of buttons, panels, dialogs and tabs (0 - 18 px). */
-  cornerRadius: number
-  /** Frosted glass effect for the top bar. */
-  glassTopBar: boolean
-  /** Blur radius of the glass effect (0 - 30 px). */
-  glassBlur: number
-  /** Background transparency of the glass effect (0 - 1). */
-  glassOpacity: number
-  /** Gradient behind the top bar. */
-  gradient: boolean
-  gradientFrom: string
-  gradientTo: string
   /** Accent colour used for highlights and focus. */
   accentColor: string
   /** Component density. */
   density: 'compact' | 'cozy' | 'comfortable'
-  /** Rounded tab shape. */
-  tabStyle: 'rounded' | 'underline' | 'pill'
-  /** Show the round window buttons / toolbar icons. */
-  showToolbarIcons: boolean
-  /** Draw a soft shadow below panels and dialogs. */
-  softShadows: boolean
-  /** Animate the transitions. */
-  animations: boolean
 }
 
 /** How the editor surface is painted. */
@@ -178,8 +158,6 @@ export interface DiagnosticSettings {
 /** User settings (persisted as JSON). */
 export interface Settings {
   theme: 'light' | 'dark' | 'system'
-  /** Language of the user interface (see shared/i18n). */
-  language: string
   /** Paint the editor surface with the app colours instead of the theme's own. */
   editorBackground: EditorBackground
   /** File icon theme id. */
@@ -190,8 +168,6 @@ export interface Settings {
   lspServers: Record<string, { command: string; args?: string[] }>
   /** The folder that holds the project configuration (`.flintqode.json`). */
   projectFolder: string | null
-  /** Sound theme id. */
-  soundTheme: string
   /** 0 = mute, 1 = full. */
   soundVolume: number
   soundsEnabled: boolean
@@ -206,7 +182,6 @@ export interface Settings {
   /** Hide secondary toolbar buttons and keep only the primary actions. */
   minimalToolbar: boolean
   /** Render without the GPU — saves ~100 MB of RAM, slower scrolling. */
-  softwareRendering: boolean
   /** Which feature profile is active: plain editing, coding, or everything. */
   profile: Profile
   /** How the application menu is shown. */
@@ -251,7 +226,6 @@ export interface Settings {
   matchBrackets: boolean
   autoCloseBrackets: boolean
   autoIndent: boolean
-  formatOnSave: boolean
   trimTrailingWhitespace: boolean
   defaultEncoding: string
   defaultEol: Eol
@@ -269,7 +243,6 @@ export interface Settings {
   saveAllBeforeRun?: boolean
   /** Save the active file when the window loses focus (off by default). */
   saveOnBlur?: boolean
-  plugins: string[]
   /** Right-to-left text direction for the editor and panels. */
   direction: 'ltr' | 'rtl'
   /** Show git diff markers in the editor gutter (when in a git repo). */
@@ -307,14 +280,4 @@ export interface AppInfo {
   temp: string
   /** The folder the settings and the keybindings live in. */
   userData: string
-}
-
-/** A user plugin discovered in the plugins directory. */
-export interface PluginManifest {
-  id: string
-  name: string
-  version: string
-  description: string
-  path: string
-  source: string
 }

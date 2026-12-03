@@ -698,52 +698,9 @@ textarea:focus {
   -webkit-mask-image: none;
 }
 
-.titlebar-tab,
-:root[data-tab-style='underline'] .titlebar-tab,
-:root[data-tab-style='rounded'] .titlebar-tab {
-  height: 30px;
-  min-width: 0;
-  max-width: 210px;
-  padding: 0 6px 0 10px;
-  border-radius: 6px 6px 0 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--fg-muted);
-  font-size: 12px;
-}
-
 .titlebar-tab:hover,
-:root[data-tab-style='underline'] .titlebar-tab:hover,
-:root[data-tab-style='rounded'] .titlebar-tab:hover {
+.titlebar-tab.active {
   background: var(--bg-hover);
-  color: var(--fg-dim);
-  box-shadow: none;
-}
-
-.titlebar-tab.active,
-:root[data-tab-style='underline'] .titlebar-tab.active,
-:root[data-tab-style='rounded'] .titlebar-tab.active {
-  background: var(--bg-editor);
-  color: var(--fg-bright);
-  box-shadow: inset 0 -2px 0 var(--accent);
-}
-
-/* Keep the pill option, but make it a quiet chip instead of a rounded box
-   with a straight accent line floating inside it. */
-:root[data-tab-style='pill'] .titlebar-tab,
-:root[data-tab-style='pill'] .titlebar-tab.active {
-  border-radius: 999px;
-  background: transparent;
-  box-shadow: none;
-}
-
-:root[data-tab-style='pill'] .titlebar-tab:hover {
-  background: var(--bg-hover);
-}
-
-:root[data-tab-style='pill'] .titlebar-tab.active {
-  background: var(--accent-soft);
-  color: var(--accent);
 }
 
 .titlebar-tab-add {

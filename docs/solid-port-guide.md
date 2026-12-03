@@ -7,7 +7,7 @@ the UI builds on.
 ## Toolchain
 
 - `solid-js@2.0.3`, `@solidjs/web@2.0.3`, `@solidjs/vite-plugin@3.0.1`
-- Node 22.12+ is required. Use `PATH="$PWD/.tools/node22/bin:$PATH"`.
+- Node 26+ is required. Use `PATH="$PWD/.tools/node26/bin:$PATH"`.
 - TypeScript config uses `jsx: "preserve"` and `jsxImportSource: "@solidjs/web"`.
 - Vite plugin compiles JSX. TypeScript only type-checks it.
 
@@ -91,7 +91,7 @@ Shared helpers in `src/renderer/src/state/solid.ts`:
 
 - `useT()` and `useTWith()` return the same functions as `t()` / `tWith()`; call them as
   `t('key')` inside JSX.
-- `useLocale()` returns the reactive locale value when called in JSX/memo.
+- `useLocale()` returns the current interface language (`en`) when called in JSX/memo.
 - `useKeybindings()` returns `Accessor<Keybindings>`; call `keybindings()`.
 - `loadKeybindings()` loads bindings once during bootstrap.
 - `useProblems()` returns `Accessor<Problem[]>`; call `problems()` in JSX.

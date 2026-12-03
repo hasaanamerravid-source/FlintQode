@@ -33,7 +33,7 @@ The application has two layers: the **webview** owns everything that touches the
 | --- | --- | --- |
 | Native | Creates the windows, registers every command, owns the settings/session/recent files, spawns and supervises the child processes, writes the crash log | `src-tauri/src/lib.rs`, `src-tauri/src/*.rs` |
 | Bridge | Implements the promise-based `window.api` surface on top of `invoke()` and `listen()`, so the renderer does not know it runs in Tauri | `src/renderer/src/bridge.ts` |
-| Renderer | The user interface: SolidJS 2 shell, tabs, panels, CodeMirror editors, the command registry, signal-backed stores, the plugin runtime | `src/renderer/src/**` |
+| Renderer | The user interface: SolidJS 2 shell, tabs, panels, CodeMirror editors, the command registry, signal-backed stores | `src/renderer/src/**` |
 | Child: language server | One process per language group (`gopls`, `clangd`, `typescript-language-server`, …). Started, initialised and killed by the native process | spawned in `src-tauri/src/lsp.rs` |
 | Child: terminal shell | A persistent, piped shell (PowerShell, `cmd.exe` or bash) whose output is streamed to the panel | spawned in `src-tauri/src/terminal.rs` |
 | Child: run process | The program that runs the active file, plus an optional compile step in front of it | spawned in `src-tauri/src/run.rs` |
@@ -52,7 +52,7 @@ second window with the same options.
 
 There is no Node.js in the webview: no `require`, no `fs` and no `child_process`. The capability
 file (`src-tauri/capabilities/default.json`) grants only the core window commands and the two
-plugins the UI needs:
+permissions the UI needs:
 
 | Permission | Used for |
 | --- | --- |
@@ -69,7 +69,6 @@ the same narrow surface the Electron preload used to expose:
 * start the run process and the terminal shell (`api.run.*`, `api.terminal.*`);
 * drive the window (minimise, maximise, close, zoom) (`api.win.*`);
 * read and write the clipboard (`api.clipboard`);
-* list the installed plugins (`api.plugins.list`);
 * receive menu commands and file-open requests (`api.onCommand`, `api.onOpenFiles`).
 
 The bridge resolves the Tauri window lazily and turns the asynchronous `listen()` calls into
@@ -100,7 +99,7 @@ The registry lives in `src/renderer/src/core/commands.ts` and is a plain `Map<st
 | Function | Purpose |
 | --- | --- |
 | `registerCommand` / `registerCommands` | Add a command; a later registration replaces an earlier one with the same id |
-| `unregisterCommand` | Remove a command (used when a plugin is deactivated) |
+| `unregisterCommand` | Remove a command |
 | `getCommands` / `getCommand` | Read the registry; the palette subscribes with `onCommandsChanged` |
 | `runCommand(id, payload?)` | Run a command by id |
 | `getShortcutMap()` | The default bindings: the `shortcut` of every command |
@@ -126,9 +125,6 @@ The built-in commands are declared once, as an array in `src/renderer/src/core/b
 and installed by `registerBuiltinCommands()` during the bootstrap effect in `App.tsx`. Commands
 with `hidden: true` are reachable but do not appear in the palette — the file operations that
 carry a payload (`file.openPath`, `format.setEncoding`, `format.eol`) use that flag.
-
-Plugins contribute commands to the same registry, so a plugin command is reachable from the
-palette and from the keyboard in exactly the same way as a built-in one.
 
 ## The editor abstraction
 
@@ -393,79 +389,32 @@ accepted as well, and its `bin` subfolder is used. A missing interpreter produce
 ("Python was not found on this machine. Install Python and try again."), not a stack trace. Only
 one run is active at a time — starting a new one stops the previous.
 
-## The plugin system
-
-A plugin is a folder in `<appData>/plugins/<id>/` with a `plugin.js` and an optional
-`plugin.json`. The native side discovers them and returns the source (`plugins_list` in
-`src-tauri/src/store.rs`); the manifest fields fall back to the folder name and the version
-`0.0.0`.
-
-The renderer evaluates the source with `new Function('module', 'exports', 'require', 'window',
-'console', source)` (`src/renderer/src/core/plugins.ts`). `require` is replaced by a function that
-throws, so a plugin cannot pull in a module. The evaluation result is the module, either as
-`module.exports` or as its `default` export.
-
-A plugin module may export:
-
-```ts
-interface PluginModule {
-  id?: string
-  name?: string
-  version?: string
-  description?: string
-  commands?: Command[]
-  activate?: (ctx: PluginContext) => void
-  deactivate?: () => void
-}
-```
-
-The context the plugin receives during activation:
-
-| Member | What it gives the plugin |
-| --- | --- |
-| `api` | The whole `window.api` surface |
-| `commands.register` / `unregister` / `list` / `run` | The command registry of the application |
-| `editor` | `getEditor(id)`, the handle of a tab |
-| `toast(message, kind)` | A notification in the corner of the window |
-
-The commands a plugin declares are registered when the plugin is activated, and their ids are
-remembered so that they can be removed again when the plugin is deactivated. The plugins listed
-in `settings.plugins` are activated once the store is ready (`activateEnabledPlugins` in
-`App.tsx`). A plugin that throws during the evaluation or the activation is reported in the
-console and does not stop the application.
-
 ## The internationalisation
 
 The translation runtime lives in `src/shared/i18n/index.ts` and has no framework dependency, so
 it can be used outside the renderer as well.
 
-* **The catalogue.** `src/shared/i18n/en.ts` is the source of truth. The other locales are JSON
-  files in `src/shared/i18n/locales/`. A catalogue is typed as
+* **The catalogue.** `src/shared/i18n/en.ts` is the source of truth and is typed as
   `Partial<Record<MessageKey, string>>`, so a key that does not exist in the English catalogue is
   a type error.
-* **The fallbacks.** `translate(locale, key, params)` returns `catalogue[key] ?? en[key] ?? key`:
-  the English text when the translation is missing, the raw key when even the English text is
-  missing. `translateWith(locale, key, fallback, params)` is used where the English text is known
-  already, for example in the command palette.
+* **The fallbacks.** `translate(locale, key, params)` returns the English text when the
+  translation is missing, and the raw key when even the English text is missing. The interface
+  ships in English only for now.
 * **The placeholders** are written as `{{name}}` and replaced by `interpolate`.
-* **The languages.** `en`, `de`, `es`, `ru`, `zh-CN`. `LOCALES` carries the English name, the
-  native name, the direction (`ltr`) and the BCP 47 tag of each one.
-* **The direction.** `applyDocumentLocale` sets `lang` and `dir` on the document element. All
-  shipped languages are left-to-right (`ltr`).
+* **The languages.** The interface ships in English (`en`). `LOCALES` carries the English name,
+  the native name, the direction (`ltr`) and the BCP 47 tag of the shipped locale.
+* **The direction.** `applyDocumentLocale` sets `lang` and `dir` on the document element. The
+  shipped language is left-to-right (`ltr`).
 * **The in-app menu.** `menuStructure.ts` builds the menu from the same runtime, so the menu is
-  translated without a second catalogue. `api.menu.setLocale` stays a no-op.
-* **The settings.** **Settings → General** offers the languages with their native names and
-  shows how much of each one is translated (`translationProgress`).
-* **The toolkit.** `scripts/i18n.mjs` writes a template for a new language (`template`), checks
-  the existing ones (`check` — unknown keys, empty values and missing placeholders are reported),
-  prints the coverage (`coverage`), lists the missing keys of a language (`missing`) and merges a
-  translation into a language file (`fill`).
+  written from the English catalogue.
+* **The settings.** The language setting is no longer offered; the interface is English.
+* **The toolkit.** `scripts/i18n.mjs` checks the English catalogue (`check` — duplicate keys,
+  empty values and unbalanced placeholders are reported) and prints the number of messages
+  (`keys`).
 
 ## The performance rules
 
-**The heavy panels are loaded on demand.** `App.tsx` lazy-loads the compare view, the character
-map, the problems panel, the run panel and the terminal panel. `EditorPane.tsx` lazy-loads the
-Markdown preview and the minimap.
+**The heavy panels are loaded on demand.** `App.tsx` lazy-loads the compare view, the problems panel, the run panel and the terminal panel. `EditorPane.tsx` lazy-loads the Markdown preview and the minimap.
 
 **The thresholds.**
 
@@ -518,10 +467,9 @@ profile uses LTO, one codegen unit, `opt-level = "s"` and symbol stripping.
 | A new pure text operation | `src/renderer/src/core/transforms.ts` (no DOM, no CodeMirror, no file system) |
 | A new syntax rule or theme | `src/renderer/src/core/languageModes.ts`, `syntaxThemes.ts` or `themePack.ts` |
 | A new panel | `src/renderer/src/workbench/views/`, registered in `src/renderer/src/workbench/ActivityBar.tsx`, rendered by `src/renderer/src/workbench/Sidebar.tsx` and typed in `src/renderer/src/store/app.ts` |
-| A new string in the interface | `src/shared/i18n/en.ts`, then `node scripts/i18n.mjs template <locale>` for the other languages |
+| A new string in the interface | `src/shared/i18n/en.ts`, then `node scripts/i18n.mjs check` |
 | A new setting | The `Settings` interface in `src/shared/types.ts`, a default in `src/renderer/src/core/defaults.ts`, the control in `src/renderer/src/components/SettingsDialog.tsx` and the effect that reads it |
 | A new persistent file | A command in `src-tauri/src/store.rs` that writes into the application-data folder |
-| A new plugin capability | The `PluginContext` in `src/renderer/src/core/plugins.ts` and the bridge in `src/renderer/src/bridge.ts` |
 
 The decisions that shape the code are recorded in `docs/adr/`. In particular,
 [ADR 6](adr/0006-no-java-or-cpp-runtime.md) records why Java and C/C++ toolchains are integrated

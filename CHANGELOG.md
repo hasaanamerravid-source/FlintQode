@@ -5,6 +5,27 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.0] - 2026-12-03
+
+### Removed
+- Extensions marketplace, plugin runtime, Extensions sidebar view and plugin settings. The editor keeps its file, editor and workflow tools and the interface stops advertising a marketplace that does not exist.
+- Character map panel, macro commands, the second sound set and the second sound theme. One built-in sound set remains, off by default.
+
+### Changed
+- The interface ships in English only; the four half-translated catalogs are gone, and the language settings are no longer offered.
+
+### Fixed
+- **Tab now accepts the open completion.** Before, Tab always indented and Enter accepted, so typing a suggestion and pressing Tab silently indented instead of accepting.
+- **Bookmarks moved off an overloaded shortcut.** `F2` was claimed by both Rename Symbol and Next Bookmark; bookmarks now use `Alt+F2` and `Alt+Shift+F2`.
+- **Transpose moved off an overloaded shortcut.** `Ctrl+T` was claimed by both Workspace Symbols and Transpose Characters; the unadvertised transpose binding was removed.
+- **Trim trailing whitespace now edits the buffer** before the save flush, so the file on disk and the editor buffer cannot disagree.
+
+### Security
+- The plugin runtime (which could run editor code with full bridge access) is no longer installed or executed.
+
+### Not changed
+- Run File still only saves, then runs. It never stops an active process.
+
 ## [1.6.2] - 2026-11-29
 
 ### Fixed

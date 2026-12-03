@@ -12,7 +12,7 @@ talks to the native process, and the renderer never imports a node-only library.
 src-tauri   Native process (Rust). Owns the window, the file system, the
             language servers, the terminal and the run panel. Exposes
             commands that the renderer calls through `window.api`.
-src/renderer  React app (webview). Owns the editor UI, tabs and plugins.
+src/renderer  Solid app (webview). Owns the editor UI and tabs.
 src/shared    Types and the translation catalogue shared by all layers.
 ```
 
@@ -69,10 +69,6 @@ interface FlintQodeApi {
     save(settings: Settings): Promise<void>
   }
 
-  plugins: {
-    list(): Promise<PluginManifest[]>
-  }
-
   clipboard: {
     readText(): Promise<string>
     writeText(text: string): Promise<boolean>
@@ -86,8 +82,6 @@ interface FlintQodeApi {
   menu: {
     setRecent(paths: string[]): Promise<boolean>
     setProfile(profile: string): Promise<boolean>
-    /** Write the native menu in another language. */
-    setLocale(locale: string): Promise<boolean>
   }
 
   run: {
@@ -200,50 +194,18 @@ getEditor(id: string): EditorHandle | undefined
 getAllEditors(): EditorHandle[]
 ```
 
-## Plugins
-
-`src/renderer/src/core/plugins.ts` exposes a small runtime for user plugins (JS modules in
-the `plugins` directory of the user data folder). A plugin exports:
-
-```ts
-export default {
-  id: 'my-plugin',
-  name: 'My Plugin',
-  version?: string
-  description?: string
-  commands?: Command[],
-  /** Called when the plugin is enabled. */
-  activate(ctx: PluginContext): void
-  deactivate?(): void
-}
-
-interface PluginContext {
-  api: typeof window.api
-  commands: {
-    register(command: Command): void
-    unregister(id: string): void
-    list(): Command[]
-    run(id: string, payload?: unknown): Promise<void>
-  }
-  editor: typeof getEditor
-  toast(message: string, kind?: 'info' | 'error' | 'success'): void
-}
-```
-
-A plugin runs in the renderer and has the same rights as the interface: it is installed by
-the user, from a folder the user put there.
-
 ## Translation
 
 `src/shared/i18n/` holds the message catalogue and the runtime:
 
 - `en.ts` is the source of truth: every user-visible string has a key there.
-- `locales/<language>.json` holds the translations. A key that is missing falls back to
-  English, a key that does not exist in `en.ts` is an error.
 - `index.ts` is the runtime: `translate`, `interpolate`, `formatDate`, `formatNumber` and
-  the list of the languages. It has no framework dependency, so the main process uses it
-  for the native menu.
+  the list of the languages. It has no framework dependency, so the renderer uses it
+  directly.
 
-The renderer adds `src/renderer/src/core/i18n.ts` with the `useT()` hook, the language
-switch (`setLocale`) and the plumbing that sets `lang` and `dir` on the document.
-`npm run i18n:check` proves that every language file matches the English catalogue.
+The renderer adds `src/renderer/src/core/i18n.ts` with the `useT()` hook and the plumbing
+that sets `lang` and `dir` on the document. The interface ships in English; a new language
+is added when its catalogue is complete and reviewed.
+
+`npm run i18n:check` proves that the English catalogue has no duplicate keys, no empty
+values and no unbalanced placeholders.

@@ -14,15 +14,8 @@
   --accent-soft: rgba(53, 116, 240, 0.18);
   --accent-softer: rgba(53, 116, 240, 0.1);
   --accent-contrast: #ffffff;
-  --glass-blur: 18px;
-  --gradient-from: #2f3350;
-  --gradient-to: #1b1d2b;
   --space: 8px;
   --control-height: 28px;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.18);
-  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.24);
-  --shadow-3: 0 24px 60px rgba(0, 0, 0, 0.34);
-  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
 :root[data-density='compact'] {
@@ -128,88 +121,6 @@
 
 .titlebar-product {
   letter-spacing: 0.2px;
-}
-
-.titlebar::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(120deg, var(--gradient-from), var(--gradient-to));
-  opacity: 0;
-  transition: opacity 0.25s var(--ease);
-}
-
-:root[data-gradient='on'] .titlebar::before {
-  opacity: 1;
-}
-
-.titlebar::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--gradient-to);
-  opacity: 0;
-  transition: opacity 0.25s var(--ease);
-}
-
-:root[data-glass='on'] .titlebar::after {
-  opacity: var(--glass-opacity, 0.72);
-  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-}
-
-:root[data-shadows='on'] .titlebar {
-  box-shadow: var(--shadow-1);
-}
-
-/* The title bar sits on a translucent layer, so the text needs a readable
-   colour of its own. */
-:root[data-glass='on'] .titlebar .titlebar-logo,
-:root[data-gradient='on'] .titlebar .titlebar-logo {
-  color: #ffffff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-}
-
-:root[data-glass='on'] .titlebar .titlebar-title,
-:root[data-gradient='on'] .titlebar .titlebar-title {
-  color: rgba(255, 255, 255, 0.78);
-}
-
-:root[data-glass='on'] .titlebar .icon-btn,
-:root[data-gradient='on'] .titlebar .icon-btn {
-  color: rgba(255, 255, 255, 0.85);
-}
-
-:root[data-glass='on'] .titlebar .icon-btn:hover,
-:root[data-gradient='on'] .titlebar .icon-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
-}
-
-/* The default glass/gradient layer is almost white in the light theme, so the
-   white title text above would disappear. Use the theme foreground instead. */
-:root[data-theme='light'][data-glass='on'] .titlebar .titlebar-logo,
-:root[data-theme='light'][data-gradient='on'] .titlebar .titlebar-logo {
-  color: var(--fg-bright);
-  text-shadow: none;
-}
-
-:root[data-theme='light'][data-glass='on'] .titlebar .titlebar-title,
-:root[data-theme='light'][data-gradient='on'] .titlebar .titlebar-title {
-  color: var(--fg-muted);
-}
-
-:root[data-theme='light'][data-glass='on'] .titlebar .icon-btn,
-:root[data-theme='light'][data-gradient='on'] .titlebar .icon-btn {
-  color: var(--fg-dim);
-}
-
-:root[data-theme='light'][data-glass='on'] .titlebar .icon-btn:hover,
-:root[data-theme='light'][data-gradient='on'] .titlebar .icon-btn:hover {
-  background: var(--bg-hover);
-  color: var(--fg-bright);
 }
 
 /* --------------------------- main menu button ------------------------ */
@@ -319,15 +230,6 @@ textarea:focus {
   transition: background 0.2s var(--ease);
 }
 
-:root[data-shadows='on'] .sidebar {
-  box-shadow: 1px 0 12px rgba(0, 0, 0, 0.12);
-}
-
-:root[data-shadows='on'] .modal,
-:root[data-shadows='on'] .palette {
-  box-shadow: var(--shadow-3);
-}
-
 .panel-item,
 .settings-tab,
 .sidebar-tab {
@@ -364,46 +266,6 @@ textarea:focus {
   transition:
     background 0.15s var(--ease),
     color 0.15s var(--ease);
-}
-
-:root[data-tab-style='rounded'] .tab {
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  border-color: var(--border);
-  border-bottom: 1px solid var(--bg-editor);
-  margin-bottom: -1px;
-}
-
-:root[data-tab-style='rounded'] .tab.active {
-  background: var(--bg-editor);
-}
-
-:root[data-tab-style='pill'] .tab {
-  border-radius: 999px;
-  height: calc(var(--tabbar-height) - 10px);
-  margin-bottom: 4px;
-  border: 1px solid transparent;
-}
-
-:root[data-tab-style='pill'] .tab.active {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-
-:root[data-tab-style='underline'] .tab::after {
-  content: '';
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--accent);
-  opacity: 0;
-  transition: opacity 0.15s var(--ease);
-}
-
-:root[data-tab-style='underline'] .tab.active::after {
-  opacity: 1;
 }
 
 .tab.active {
@@ -1450,20 +1312,6 @@ body {
   background: var(--bg-active);
   color: var(--fg);
   box-shadow: none;
-}
-
-:root[data-tab-style='underline'] .titlebar-tab {
-  border-radius: 7px 7px 0 0;
-}
-
-:root[data-tab-style='underline'] .titlebar-tab.active {
-  background: transparent;
-  box-shadow: inset 0 -2px 0 var(--accent);
-}
-
-:root[data-tab-style='pill'] .titlebar-tab,
-:root[data-tab-style='pill'] .titlebar-tab.active {
-  border-radius: 999px;
 }
 
 .titlebar-tab-add {

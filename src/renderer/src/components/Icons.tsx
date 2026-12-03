@@ -18,14 +18,12 @@ export type IconName =
   | 'chevronDown'
   | 'terminal'
   | 'compare'
-  | 'macro'
   | 'bookmark'
   | 'graph'
   | 'play'
   | 'explorer'
   | 'outline'
   | 'problems'
-  | 'plugins'
   | 'command'
   | 'power'
   | 'more'
@@ -132,12 +130,6 @@ const PATHS: Record<IconName, () => JSX.Element> = {
       <path d="M4.5 4 2 8l2.5 4M11.5 4 14 8l-2.5 4" />
     </>
   ),
-  macro: () => (
-    <>
-      <circle cx="8" cy="8" r="5.5" />
-      <path d="M8 5v3l2 1.5" />
-    </>
-  ),
   bookmark: () => (
     <>
       <path d="M4 1.5h8v13l-4-3-4 3z" />
@@ -167,13 +159,6 @@ const PATHS: Record<IconName, () => JSX.Element> = {
     <>
       <path d="M8 1.8 14.6 13.4H1.4z" />
       <path d="M8 6v3.4M8 11.2v.6" />
-    </>
-  ),
-  plugins: () => (
-    <>
-      <path d="M5.5 2v3M10.5 2v3" />
-      <path d="M3 5h10v3.5a5 5 0 0 1-10 0z" />
-      <path d="M8 13.5V16" />
     </>
   ),
   command: () => (
