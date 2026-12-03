@@ -1,23 +1,13 @@
 {
-  "updatedAt": "2026-12-02T02:33:23.238Z",
+  "updatedAt": "2026-12-03T07:23:16.119Z",
   "repository": "hasaanamerravid-source/FlintQode",
   "trafficUpdated": true,
   "trafficError": null,
   "traffic": {
     "views": {
-      "count": 173,
+      "count": 176,
       "uniques": 10,
       "days": [
-        {
-          "date": "2026-11-17",
-          "count": 0,
-          "uniques": 0
-        },
-        {
-          "date": "2026-11-18",
-          "count": 0,
-          "uniques": 0
-        },
         {
           "date": "2026-11-19",
           "count": 0,
@@ -77,23 +67,23 @@
           "date": "2026-11-30",
           "count": 6,
           "uniques": 1
+        },
+        {
+          "date": "2026-12-01",
+          "count": 0,
+          "uniques": 0
+        },
+        {
+          "date": "2026-12-02",
+          "count": 3,
+          "uniques": 1
         }
       ]
     },
     "clones": {
-      "count": 3633,
-      "uniques": 616,
+      "count": 3690,
+      "uniques": 636,
       "days": [
-        {
-          "date": "2026-11-17",
-          "count": 0,
-          "uniques": 0
-        },
-        {
-          "date": "2026-11-18",
-          "count": 0,
-          "uniques": 0
-        },
         {
           "date": "2026-11-19",
           "count": 0,
@@ -153,18 +143,32 @@
           "date": "2026-11-30",
           "count": 89,
           "uniques": 35
+        },
+        {
+          "date": "2026-12-01",
+          "count": 25,
+          "uniques": 11
+        },
+        {
+          "date": "2026-12-02",
+          "count": 32,
+          "uniques": 16
         }
       ]
     }
   },
   "downloads": {
-    "total": 302,
+    "total": 303,
     "releases": [
       {
         "tag": "v1.6.2",
         "date": "2026-11-29T10:25:20Z",
-        "total": 27,
+        "total": 28,
         "assets": [
+          {
+            "name": "FlintQode_1.6.2_x64-setup.exe",
+            "downloads": 5
+          },
           {
             "name": "FlintQode-1.6.2-1.x86_64.rpm",
             "downloads": 4
@@ -179,10 +183,6 @@
           },
           {
             "name": "FlintQode_1.6.2_amd64.deb",
-            "downloads": 4
-          },
-          {
-            "name": "FlintQode_1.6.2_x64-setup.exe",
             "downloads": 4
           },
           {
@@ -778,8 +778,12 @@
     "latest": {
       "tag": "v1.6.2",
       "date": "2026-11-29T10:25:20Z",
-      "total": 27,
+      "total": 28,
       "assets": [
+        {
+          "name": "FlintQode_1.6.2_x64-setup.exe",
+          "downloads": 5
+        },
         {
           "name": "FlintQode-1.6.2-1.x86_64.rpm",
           "downloads": 4
@@ -794,10 +798,6 @@
         },
         {
           "name": "FlintQode_1.6.2_amd64.deb",
-          "downloads": 4
-        },
-        {
-          "name": "FlintQode_1.6.2_x64-setup.exe",
           "downloads": 4
         },
         {
