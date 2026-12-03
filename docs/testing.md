@@ -10,10 +10,11 @@ and on environment variables that the Tauri shell does not have.
 | Formatting | `npm run format:check` | Prettier over the TypeScript, CSS and scripts |
 | Types | `npm run typecheck` | The renderer, the shared code and `vite.config.ts` |
 | Translations | `npm run i18n:check` | The English catalogue is valid (keys, values, placeholders) |
+| Versions | `npm run version:check` | Every app, Snap, workflow and website version matches `VERSION` |
 | Unit tests | `npm run test:unit` | The pure logic: translations, transforms, shortcuts, messages |
 | Renderer build | `npm run build` | The Vite production bundle in `dist/` |
 | Native build | `cd src-tauri && cargo check` | The Rust commands, services and window setup |
-| Full gate | `npm run check` | Format check + typecheck + i18n + unit tests + renderer build |
+| Full gate | `npm run check` | Format check + typecheck + i18n + versions + unit tests + renderer build |
 
 `npm run check` is the gate for a change that does not touch Rust. A change in `src-tauri/` also
 needs `cargo check` (and ideally `npm run build:app`, which needs the Tauri system dependencies).

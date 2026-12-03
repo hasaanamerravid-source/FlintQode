@@ -6,11 +6,13 @@ Use this checklist for every FlintQode release after v1.4.7.
 
 1. Confirm the working tree is clean and on the latest `main`.
 2. Set `VERSION` to `vX.Y.Z` and run `node scripts/sync-version.mjs --no-build`.
-3. Update `CHANGELOG.md`, `.github/workflows/build.yml` release body and the website:
+3. Update `CHANGELOG.md`, the `.github/workflows/build.yml` release body, `snap/snapcraft.yaml`
+   and the website:
    - `docs/index.html`
    - `docs/downloads.html`
    - `docs/versions.html`
    - `docs/whats-new.html`
+   - `docs/requirements.html` (installer names and sizes)
 4. Run the full local gate:
 
    ```sh
@@ -18,9 +20,10 @@ Use this checklist for every FlintQode release after v1.4.7.
    cd src-tauri && cargo fmt --all -- --check && cargo test
    ```
 
-   `npm run check` includes format, types, translations, manifest schema, unit
-   tests and the Vite build. The manifest still describes the previous release
-   at this point; its version is checked against `VERSION` only after publish.
+   `npm run check` includes format, types, translations, version consistency,
+   manifest schema, unit tests and the Vite build. The manifest still describes
+   the previous release at this point; its version is checked against `VERSION`
+   only after publish.
 
 5. Check that every version file carries the same number:
 

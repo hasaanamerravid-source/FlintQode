@@ -3,6 +3,8 @@ import { useAppStore } from '../store/app'
 import { useUiStore } from '../store/ui'
 import { getEditor } from './editors'
 import { getView } from './views'
+import { runActiveFile, stopRun } from './runState'
+import { useTerminalStore } from './terminalState'
 import { registerCommands, runCommand } from './commands'
 import { setHighlightAll } from './highlightAll'
 import { jumpToBookmark, toggleBookmarkAt } from './bookmarks'
@@ -1400,7 +1402,7 @@ export const builtinCommands: Command[] = [
     shortcut: 'Shift+F5',
     run: () => {
       // Use the run store so the panel leaves the "running" state as well.
-      void import('./runState').then(({ stopRun }) => stopRun())
+      void stopRun()
     },
   },
   {
@@ -1427,7 +1429,6 @@ export const builtinCommands: Command[] = [
     title: 'Clear the terminal',
     category: 'Tools',
     run: async () => {
-      const { useTerminalStore } = await import('./terminalState')
       const id = useTerminalStore.getState().activeId
       if (id) useTerminalStore.getState().clear(id)
     },
@@ -1438,7 +1439,6 @@ export const builtinCommands: Command[] = [
     category: 'Tools',
     shortcut: 'Ctrl+Shift+`',
     run: async () => {
-      const { useTerminalStore } = await import('./terminalState')
       const state = store()
       state.setBottomTab('terminal')
       state.setBottomPanelVisible(true)
@@ -1451,7 +1451,6 @@ export const builtinCommands: Command[] = [
     title: 'Restart the shell',
     category: 'Tools',
     run: async () => {
-      const { useTerminalStore } = await import('./terminalState')
       const state = store()
       state.setBottomTab('terminal')
       state.setBottomPanelVisible(true)
@@ -1465,7 +1464,6 @@ export const builtinCommands: Command[] = [
     shortcut: 'F5',
     run: async () => {
       // Saves a dirty or untitled buffer first, then starts the interpreter.
-      const { runActiveFile } = await import('./runState')
       await runActiveFile()
     },
   },

@@ -129,16 +129,22 @@ jobs:
           tagName: v__VERSION__
           releaseName: 'FlintQode v__VERSION__'
           releaseBody: |
-            FlintQode v1.6.2 — a repair release for the menu, input lag and security findings.
+            FlintQode v1.7.0 — a focus release that removes the marketplace and trims the interface.
+
+            Removed:
+            - Extensions marketplace, plugin runtime, Extensions sidebar view and plugin settings.
+            - Character map panel, macro commands and the second sound set.
+
+            Changed:
+            - The interface ships in English only; the four half-translated catalogs and the language settings are gone.
 
             Fixed:
-            - Hamburger menu actions respond again; value-taking Format rows open concrete submenus and the menu uses the configured profile.
-            - Arrow/Page autorepeat stops at the physical key release, including queued repeats on slow hardware.
-            - The canonical logo is used at an exact size, and the minimap follows editor activity instead of polling.
+            - Tab accepts the open completion instead of silently indenting.
+            - Bookmarks moved to Alt+F2 / Alt+Shift+F2; the overloaded F2 and Ctrl+T bindings are gone.
+            - Trim trailing whitespace edits the buffer before the save flush, so file and editor cannot disagree.
 
             Security:
-            - Project configs cannot choose programs until the folder is trusted; update URLs and destinations are validated; markdown export uses DOMPurify.
-            - esbuild updated; npm audit reports 0 vulnerabilities with no duplicate JS packages.
+            - The plugin runtime, which could run editor code with full bridge access, is no longer installed or executed.
 
             Not changed:
             - Run File still only saves, then runs. It never stops an active process.

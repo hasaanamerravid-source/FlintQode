@@ -67,8 +67,9 @@ npm run build          # vite build (renderer bundle in dist/)
 npm run typecheck      # TypeScript, renderer and build config
 npm run test:unit      # pure logic: translations, transforms, shortcuts, messages
 npm run i18n:check     # the English catalogue is valid (keys, values, placeholders)
+npm run version:check  # every app, Snap, workflow and website version matches VERSION
 npm run format         # prettier
-npm run check          # format check + typecheck + i18n + unit tests + build
+npm run check          # format check + typecheck + i18n + versions + unit tests + build
 npm run icons          # regenerate the application icons
 ```
 

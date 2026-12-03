@@ -7,6 +7,13 @@
  *   - package.json
  *   - src-tauri/Cargo.toml
  *   - src-tauri/tauri.conf.json
+ *   - src/renderer/src/bridge.ts (the browser-preview fallback)
+ *   - snap/snapcraft.yaml
+ *   - docs/index.html
+ *   - docs/requirements.html (version and asset names, not sizes)
+ *
+ * `scripts/check-version.mjs` verifies the same places without writing, so a
+ * release cannot ship a stale version string in the UI or on the website.
  *
  * It also records a monotonic build number (the commit count) and the short
  * commit hash in `BUILD` and `BUILD_SHA`. The Rust build script and the website
@@ -41,6 +48,35 @@ const tauriPath = resolve(root, 'src-tauri/tauri.conf.json')
 let tauri = readFileSync(tauriPath, 'utf8')
 tauri = tauri.replace(/"version":\s*"[^"]*"/, `"version": "${version}"`)
 writeFileSync(tauriPath, tauri)
+
+// src/renderer/src/bridge.ts — the fallback shown by the browser preview only.
+// Match the build marker so the native app_info reply is never touched.
+const bridgePath = resolve(root, 'src/renderer/src/bridge.ts')
+let bridge = readFileSync(bridgePath, 'utf8')
+bridge = bridge.replace(/(version: ')[^']*('(,\s*\n\s*build: 'dev'))/, `$1${version}$2`)
+writeFileSync(bridgePath, bridge)
+
+// snap/snapcraft.yaml
+const snapPath = resolve(root, 'snap/snapcraft.yaml')
+let snap = readFileSync(snapPath, 'utf8')
+snap = snap.replace(/^version: '[^']*'$/m, `version: '${version}'`)
+writeFileSync(snapPath, snap)
+
+// docs/index.html — structured data and the visible download labels
+const docsIndexPath = resolve(root, 'docs/index.html')
+let docsIndex = readFileSync(docsIndexPath, 'utf8')
+docsIndex = docsIndex.replace(/("softwareVersion":\s*")[^"]*(")/, `$1${version}$2`)
+docsIndex = docsIndex.replace(/data-release-version>v[^<]*</g, `data-release-version>v${version}<`)
+docsIndex = docsIndex.replace(/Download v\d+\.\d+\.\d+/g, `Download v${version}`)
+writeFileSync(docsIndexPath, docsIndex)
+
+// docs/requirements.html — the footprint table names the current assets
+const requirementsPath = resolve(root, 'docs/requirements.html')
+let requirements = readFileSync(requirementsPath, 'utf8')
+requirements = requirements.replace(/Installer sizes for v\d+\.\d+\.\d+/g, `Installer sizes for v${version}`)
+// Only the footprint table rows, so the historical benchmark notes keep their version.
+requirements = requirements.replace(/(<tr><td><code>FlintQode[^<]*?)\d+\.\d+\.\d+/g, `$1${version}`)
+writeFileSync(requirementsPath, requirements)
 
 function git(args) {
   try {
