@@ -9,7 +9,7 @@ npm install
 npm run dev:app
 ```
 
-Requirements: Node.js 22.12 or newer, Rust stable (`rustup`), and the platform dependencies listed in the [README](README.md).
+Requirements: Node.js 26.14 or newer, Rust stable (`rustup`), and the platform dependencies listed in the [README](README.md).
 
 ## Before you submit
 

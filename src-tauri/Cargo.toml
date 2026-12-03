@@ -24,10 +24,10 @@ tokio = { version = "1", features = ["process", "io-util", "sync", "time", "rt-m
 regex = "1"
 rayon = "1"
 encoding_rs = "0.8"
-notify = "7"
-portable-pty = "0.8"
+notify = "9"
+portable-pty = "0.9"
 url = "2"
-sha2 = "0.10"
+sha2 = "0.11"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

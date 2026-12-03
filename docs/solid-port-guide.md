@@ -143,5 +143,5 @@ Shared helpers in `src/renderer/src/state/solid.ts`:
 After all ports land, run:
 
 ```bash
-PATH="$PWD/.tools/node22/bin:$PATH" npm run check
+PATH="$PWD/.tools/node26/bin:$PATH" npm run check
 ```

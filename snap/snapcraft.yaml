@@ -46,7 +46,7 @@ parts:
     source: .
     source-type: local
     build-snaps:
-      - node/22/stable
+      - node/26/stable
       - rustup/latest/stable
     build-packages:
       - build-essential

@@ -4,10 +4,15 @@
  *
  *   node --import ./scripts/register-ts.mjs --test tests/*.test.mts
  *
- * `module.register()` runs the hooks on a separate thread. That works on
- * every Node that has it (20.6 and later), unlike `registerHooks()`, which
- * only exists in newer releases.
+ * Node 26 exposes `registerHooks()`, which runs the hooks on the same thread.
+ * On older releases `module.register()` is used; it runs the hooks on a
+ * separate thread. `ts-hook.mjs` provides synchronous `resolve`/`load` hooks.
  */
-import { register } from 'node:module'
+import { register, registerHooks } from 'node:module'
 
-register('./ts-hook.mjs', import.meta.url)
+if (typeof registerHooks === 'function') {
+  const { resolve, load } = await import('./ts-hook.mjs')
+  registerHooks({ resolve, load })
+} else {
+  register('./ts-hook.mjs', import.meta.url)
+}
