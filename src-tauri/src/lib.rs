@@ -111,7 +111,6 @@ pub fn run() {
             store::recent_list,
             store::recent_add,
             store::recent_clear,
-            store::plugins_list,
             store::report_error,
             fs::fs_read_file,
             fs::fs_write_file,

@@ -17,7 +17,7 @@ import { themeGroups, resolveTheme, syntaxTokens, editorTheme, SYNTAX_COLOR_KEYS
 import { ThemeGallery } from './ThemeGallery'
 import { FileIcon } from './FileIcon'
 import { ICON_THEMES } from '../core/iconThemes'
-import { SOUND_THEMES, playSound } from '../core/sounds'
+import { playSound } from '../core/sounds'
 import { getCommands } from '../core/commands'
 import {
   fromVSCode,
@@ -34,16 +34,7 @@ import {
   readProjectConfig,
   writeProjectConfig,
 } from '../core/projectConfig'
-import {
-  commandKey,
-  LOCALES,
-  setLocale,
-  translationProgress,
-  useT,
-  useTWith,
-  type LocaleId,
-  type MessageKey,
-} from '../core/i18n'
+import { commandKey, useT, useTWith, type MessageKey } from '../core/i18n'
 import { Modal } from './Modal'
 
 type Section =
@@ -190,7 +181,7 @@ const SHORTCUTS: [MessageKey, string][] = [
   ['settings.shortcutMove', 'Alt+Shift+Up / Down'],
   ['cmd.edit.copyLine', 'Ctrl+Shift+C'],
   ['cmd.edit.toggleBookmark', 'Ctrl+F2'],
-  ['settings.shortcutBookmarks', 'F2 / Shift+F2'],
+  ['settings.shortcutBookmarks', 'Alt+F2 / Alt+Shift+F2'],
   ['cmd.edit.selectAllOccurrences', 'Ctrl+Shift+L'],
   ['cmd.edit.insertDateTime', 'Ctrl+Alt+D'],
   ['cmd.view.fullscreen', 'F11'],
@@ -243,7 +234,6 @@ export function SettingsDialog(): JSX.Element {
     })
 
   const commandsWithShortcuts = getCommands().filter((command) => command.shortcut && !command.hidden)
-  const progress = createMemo(() => translationProgress(settings().language))
 
   // The shortcuts of the user are read when the tab is opened.
   createEffect(
@@ -467,13 +457,6 @@ export function SettingsDialog(): JSX.Element {
                 type="checkbox"
                 checked={settings().lowMemory}
                 onChange={(e) => patch({ lowMemory: e.currentTarget.checked })}
-              />
-            </Row>
-            <Row label={t('settings.softwareRendering')} hint={t('settings.softwareRenderingHint')}>
-              <input
-                type="checkbox"
-                checked={settings().softwareRendering}
-                onChange={(e) => patch({ softwareRendering: e.currentTarget.checked })}
               />
             </Row>
             <Row label={t('settings.showStatusBar')}>
@@ -793,7 +776,6 @@ export function SettingsDialog(): JSX.Element {
 
             <div class="panel-header" style={{ 'margin-top': '18px' }}>
               <span>{t('settings.sounds')}</span>
-              <span>{t('settings.themeCount', { count: SOUND_THEMES.length })}</span>
             </div>
             <Row label={t('settings.playSounds')}>
               <input
@@ -814,33 +796,10 @@ export function SettingsDialog(): JSX.Element {
                 style={{ 'min-width': '220px' }}
               />
               <span style={{ width: '34px', 'text-align': 'right' }}>{Math.round(settings().soundVolume * 100)}%</span>
+              <button class="panel-button" onClick={() => playSound('save', 0.5)}>
+                {t('settings.testSound')}
+              </button>
             </Row>
-            <div class="icon-gallery" style={{ 'margin-top': '6px' }}>
-              <For each={SOUND_THEMES}>
-                {(theme) => (
-                  <button
-                    class={['icon-card', { active: settings().soundTheme === theme.id }]}
-                    onClick={() => {
-                      useAppStore.getState().setSettings({ soundTheme: theme.id })
-                      void useAppStore.getState().saveSettings()
-                      playSound('save', theme.id, 0.5)
-                    }}
-                    title={theme.basedOn}
-                  >
-                    <span class="name">{theme.label}</span>
-                    <span
-                      style={{ 'margin-left': 'auto', 'font-size': '10px', color: 'var(--fg-muted)' }}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        playSound('complete', theme.id, 0.5)
-                      }}
-                    >
-                      {t('settings.testSound')}
-                    </span>
-                  </button>
-                )}
-              </For>
-            </div>
             <div class="hint" style={{ 'margin-top': '8px' }}>
               {t('settings.soundsHint')}
             </div>
@@ -981,35 +940,6 @@ export function SettingsDialog(): JSX.Element {
           </Match>
 
           <Match when={section() === 'workspace'}>
-            <Row label={t('settings.language')} hint={t('settings.languageHint')}>
-              <select
-                value={settings().language}
-                onChange={(e) => {
-                  const locale = e.currentTarget.value as LocaleId
-                  void setLocale(locale)
-                }}
-              >
-                <For each={LOCALES}>
-                  {(locale) => (
-                    <option value={locale.id}>
-                      {locale.nativeName} — {locale.englishName}
-                    </option>
-                  )}
-                </For>
-              </select>
-            </Row>
-            <Row
-              label={t('settings.translationStatus')}
-              hint={t('settings.translationProgress', {
-                percent: progress().percent,
-                done: progress().done,
-                total: progress().total,
-              })}
-            >
-              <span class="hint" style={{ 'text-align': 'right' }}>
-                {progress().percent}%
-              </span>
-            </Row>
             <Row label={t('settings.workspace')} hint={t('settings.workspaceHint')}>
               <span class="hint" style={{ 'max-width': '320px', 'text-align': 'right' }}>
                 {t('settings.workspaceCoding')}
@@ -1130,6 +1060,20 @@ export function SettingsDialog(): JSX.Element {
                 onChange={(e) => useAppStore.getState().setSettings({ showMinimap: e.currentTarget.checked })}
               />
             </Row>
+            <Show when={settings().showMinimap}>
+              <Row label={t('settings.minimapWidth')}>
+                <input
+                  type="range"
+                  min={60}
+                  max={200}
+                  step={10}
+                  value={settings().minimapWidth}
+                  onInput={(e) => useAppStore.getState().setSettings({ minimapWidth: Number(e.currentTarget.value) })}
+                  style={{ 'min-width': '220px' }}
+                />
+                <span style={{ width: '46px', 'text-align': 'right' }}>{settings().minimapWidth}px</span>
+              </Row>
+            </Show>
             <Row label={t('settings.showIndentGuides')}>
               <input
                 type="checkbox"

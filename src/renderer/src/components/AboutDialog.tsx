@@ -3,7 +3,6 @@ import type { JSX } from '@solidjs/web'
 import { useAppStore } from '../store/app'
 import { Modal } from './Modal'
 import { useT } from '../core/i18n'
-import { LOCALES, translationProgress } from '../core/i18n'
 import type { AppInfo } from '@shared/types'
 
 /** The libraries the application is built with. */
@@ -71,22 +70,6 @@ export function AboutDialog(): JSX.Element {
 
         <h3 style={{ 'margin-bottom': '6px' }}>{t('dialog.about.languages')}</h3>
         <p class="hint">{t('dialog.about.languagesHint')}</p>
-        <ul class="about-languages">
-          <For each={LOCALES}>
-            {(locale) => {
-              const progress = translationProgress(locale.id)
-              return (
-                <li>
-                  <span class="name">{locale.nativeName}</span>
-                  <span class="native">{locale.englishName}</span>
-                  <span class="progress" aria-hidden="true">
-                    {progress.percent}%
-                  </span>
-                </li>
-              )
-            }}
-          </For>
-        </ul>
 
         <h3 style={{ 'margin-bottom': '6px' }}>{t('dialog.about.builtWith')}</h3>
         <p class="hint">{BUILT_WITH.join(' · ')}</p>

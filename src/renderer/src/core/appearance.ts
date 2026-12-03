@@ -38,19 +38,8 @@ export function luminance(hex: string): number {
 }
 
 export const DEFAULT_APPEARANCE: Appearance = {
-  cornerRadius: 4,
-  glassTopBar: false,
-  glassBlur: 0,
-  glassOpacity: 0.9,
-  gradient: false,
-  gradientFrom: '#123b46',
-  gradientTo: '#18233a',
   accentColor: '#68e0c8',
   density: 'cozy',
-  tabStyle: 'underline',
-  showToolbarIcons: true,
-  softShadows: false,
-  animations: false,
 }
 
 /** Push the appearance settings into CSS custom properties. */
@@ -62,8 +51,6 @@ export function applyAppearance(settings: Settings): void {
   const a: Appearance = { ...DEFAULT_APPEARANCE, ...stored }
   const radius = 4
   const accent = /^#[0-9a-f]{3,8}$/i.test(a.accentColor) ? a.accentColor : DEFAULT_APPEARANCE.accentColor
-  const gradientFrom = /^#[0-9a-f]{3,8}$/i.test(a.gradientFrom) ? a.gradientFrom : DEFAULT_APPEARANCE.gradientFrom
-  const gradientTo = /^#[0-9a-f]{3,8}$/i.test(a.gradientTo) ? a.gradientTo : DEFAULT_APPEARANCE.gradientTo
 
   root.style.setProperty('--radius', `${radius}px`)
   root.style.setProperty('--radius-sm', `${Math.max(0, radius - 3)}px`)
@@ -72,24 +59,12 @@ export function applyAppearance(settings: Settings): void {
   root.style.setProperty('--accent-soft', hexToRgba(accent, 0.18))
   root.style.setProperty('--accent-softer', hexToRgba(accent, 0.1))
   root.style.setProperty('--accent-contrast', luminance(accent) > 0.55 ? '#0b0d12' : '#ffffff')
-  // Glass, gradients, shadows and motion are no longer part of the interface.
-  // Older settings files keep their values, but the effect attributes stay off
-  // so an upgrade cannot bring the old renderer back. Power saver still reduces
-  // background work elsewhere in the application.
+  // Power saver still reduces background work elsewhere in the application.
   const powerSave = settings.powerSave === true
   const uiScale = Math.min(1.25, Math.max(0.85, Number(settings.uiScale) || 1))
 
   root.style.fontSize = `${16 * uiScale}px`
-  root.style.setProperty('--glass-blur', powerSave ? '0px' : `${Math.max(0, Number(a.glassBlur) || 0)}px`)
-  root.style.setProperty('--glass-opacity', String(Math.min(1, Math.max(0, Number(a.glassOpacity) || 0))))
-  root.style.setProperty('--gradient-from', gradientFrom)
-  root.style.setProperty('--gradient-to', gradientTo)
   root.setAttribute('data-density', a.density ?? DEFAULT_APPEARANCE.density)
-  root.setAttribute('data-tab-style', a.tabStyle ?? DEFAULT_APPEARANCE.tabStyle)
-  root.setAttribute('data-glass', 'off')
-  root.setAttribute('data-gradient', 'off')
-  root.setAttribute('data-animations', 'off')
-  root.setAttribute('data-shadows', 'off')
   root.setAttribute('data-power-save', powerSave ? 'on' : 'off')
   root.setAttribute('data-minimal-toolbar', settings.minimalToolbar === true ? 'on' : 'off')
   root.setAttribute('data-syntax-theme', settings.syntaxTheme ?? 'darcula')

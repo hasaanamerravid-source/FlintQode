@@ -6,7 +6,7 @@
 
 Three kinds of configuration decide how the application behaves:
 
-* the **settings** — the theme, the font, the encodings, the toolchain paths, the language servers, the enabled plugins;
+* the **settings** — the theme, the font, the encodings, the toolchain paths, the language servers;
 * the **keybindings** — which shortcut runs which command;
 * the **project configuration** — the interpreter paths, the language servers, the terminal and the keybindings of one folder.
 

@@ -9,10 +9,6 @@
  */
 
 import { en, type MessageKey } from './en'
-import de from './locales/de.json'
-import es from './locales/es.json'
-import ru from './locales/ru.json'
-import zhCN from './locales/zh-CN.json'
 
 export type { MessageKey } from './en'
 
@@ -25,11 +21,6 @@ export type { MessageKey } from './en'
  */
 export type Catalogue = Partial<Record<MessageKey, string>>
 
-/** Check that a JSON catalogue only holds known keys. */
-function asCatalogue(value: Record<string, string>): Catalogue {
-  return value as Catalogue
-}
-
 /** Values that can be put into a message. */
 export type TranslationValue = string | number
 
@@ -37,7 +28,7 @@ export type TranslationValue = string | number
 export type TranslationParams = Record<string, TranslationValue>
 
 /** The languages the user interface is available in. */
-export type LocaleId = 'en' | 'de' | 'es' | 'ru' | 'zh-CN'
+export type LocaleId = 'en'
 
 /** The direction a language is written in. */
 export type TextDirection = 'ltr' | 'rtl'
@@ -54,13 +45,13 @@ export interface LocaleInfo {
   tag: string
 }
 
-/** Every language, in the order they are offered. */
+/**
+ * Every language, in the order they are offered. The interface ships in
+ * English only; the catalogue and runtime stay in place so a complete,
+ * reviewed translation can be added without touching call sites.
+ */
 export const LOCALES: LocaleInfo[] = [
   { id: 'en', englishName: 'English', nativeName: 'English', direction: 'ltr', tag: 'en' },
-  { id: 'de', englishName: 'German', nativeName: 'Deutsch', direction: 'ltr', tag: 'de' },
-  { id: 'es', englishName: 'Spanish', nativeName: 'Español', direction: 'ltr', tag: 'es' },
-  { id: 'ru', englishName: 'Russian', nativeName: 'Русский', direction: 'ltr', tag: 'ru' },
-  { id: 'zh-CN', englishName: 'Chinese (Simplified)', nativeName: '简体中文', direction: 'ltr', tag: 'zh-CN' },
 ]
 
 /** The language that is used when nothing else is known. */
@@ -69,10 +60,6 @@ export const DEFAULT_LOCALE: LocaleId = 'en'
 /** The catalogues of every language. */
 const CATALOGUES: Record<LocaleId, Catalogue> = {
   en,
-  de: asCatalogue(de),
-  es: asCatalogue(es),
-  ru: asCatalogue(ru),
-  'zh-CN': asCatalogue(zhCN),
 }
 
 /** Is the given string a language the application knows? */

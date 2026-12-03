@@ -6,17 +6,17 @@ FlintQode is a desktop editor for code, Markdown and plain text. It uses
 | Inspired by | What it includes |
 | --- | --- |
 | **Windows Notepad** | Quick start; word wrap, zoom, status bar, go-to-line, encodings, session restore |
-| **Notepad++** | Tabs, syntax highlighting for 100+ languages, code folding, minimap, Markdown preview, find & replace with regex, bookmarks, line tools, sort/trim/join transforms, character map, compare documents |
+| **Notepad++** | Tabs, syntax highlighting for 100+ languages, code folding, minimap, Markdown preview, find & replace with regex, bookmarks, line tools, sort/trim/join transforms, compare documents |
 | **Other editors** | Project search, language servers (LSP), an integrated shell, run-file support, a command palette and a native-looking window |
 
-The interface is available in **five languages** — English, German, Spanish, Russian
-and Simplified Chinese. See [docs/i18n.md](docs/i18n.md).
+The interface is written in **English** and speaks no other language yet; the
+translation catalogue and runtime stay in place for a future release.
 
 ## Requirements
 
 | Platform | What is needed |
 | --- | --- |
-| **All** | Node.js 22.12 or newer, Rust stable (`rustup`) |
+| **All** | Node.js 26 or newer, Rust stable (`rustup`) |
 | **Linux** | WebKitGTK 4.1 and GTK 3 development packages |
 | **Windows** | WebView2 (installed by Windows 10/11) and the MSVC build tools |
 | **macOS** | Xcode command line tools |
@@ -66,8 +66,7 @@ npm run dev            # vite (renderer only)
 npm run build          # vite build (renderer bundle in dist/)
 npm run typecheck      # TypeScript, renderer and build config
 npm run test:unit      # pure logic: translations, transforms, shortcuts, messages
-npm run i18n:check     # every language file matches the catalogue
-npm run i18n:coverage  # how much of every language is translated
+npm run i18n:check     # the English catalogue is valid (keys, values, placeholders)
 npm run format         # prettier
 npm run check          # format check + typecheck + i18n + unit tests + build
 npm run icons          # regenerate the application icons
@@ -83,10 +82,10 @@ src-tauri         Native shell (Rust)
   src/lsp.rs      Language server host (JSON-RPC, diagnostics, status)
   src/terminal.rs Piped shell with command markers
   src/run.rs      Language runners with streamed output
-  src/store.rs    Settings, session, recent files, plugins
+  src/store.rs    Settings, session and recent files
 src/renderer      SolidJS 2 application
   src/bridge.ts   The window.api bridge on top of Tauri invoke/events
-  core/           Commands, editor registry, languages, plugins, transforms
+  core/           Commands, editor registry, languages, transforms
   components/     Shell, tabs, editors, dialogs and reusable controls
   workbench/      Activity bar, sidebar views, panels and split editor host
   state/          Solid signal-backed stores with the command-layer shim
@@ -136,7 +135,7 @@ The Rust backend owns everything that touches the operating system:
 | Files | `fs_read_file`, `fs_write_file`, `fs_read_dir`, `fs_list_recursive`, `fs_stat`, `fs_exists`, `fs_make_dir`, `fs_remove`, `fs_rename`, `fs_copy_file`, `fs_show_in_folder`, `fs_read_text_file`, `fs_write_text_file` |
 | Search | `fs_search`, `fs_replace_in_files` |
 | Watchers | `fs_watch`, `fs_unwatch` |
-| Persistence | `settings_load/save`, `session_load/save`, `recent_list/add/clear`, `plugins_list` |
+| Persistence | `settings_load/save`, `session_load/save`, `recent_list/add/clear` |
 | Language servers | `lsp_start`, `lsp_did_open/change/close`, `lsp_request`, `lsp_stop`, `lsp_configure` |
 | Terminal | `terminal_start/write/interrupt/stop/resize` |
 | Run | `run_start`, `run_stop` |
@@ -144,7 +143,7 @@ The Rust backend owns everything that touches the operating system:
 
 The webview has no Node.js access: the capability file
 (`src-tauri/capabilities/default.json`) grants only the core window commands and
-the dialog and clipboard plugins. Everything else goes through the typed bridge.
+the dialog and clipboard permissions. Everything else goes through the typed bridge.
 
 Files are decoded with byte-order-mark detection, UTF-8/UTF-16 support and the
 common legacy encodings, binary files are detected instead of opened, and files
@@ -153,18 +152,19 @@ search skips dependency and build folders and files above 4 MB.
 
 ## The languages of the interface
 
-Every string of the interface comes from a catalogue. The English catalogue
-(`src/shared/i18n/en.ts`) is the source of truth; the other languages are plain
-JSON files in `src/shared/i18n/locales/`.
+Every string of the interface comes from the English catalogue
+(`src/shared/i18n/en.ts`). The runtime lives in
+`src/shared/i18n/index.ts` and the component hook in
+`src/renderer/src/core/i18n.ts`.
 
 | | |
 | --- | --- |
-| **Five languages** | English, German, Spanish, Russian, Simplified Chinese |
+| **Language** | English, the only one that ships today |
 | **Fallback** | A key that is not translated yet falls back to English |
-| **Validation** | `npm run i18n:check` checks that every language file matches the catalogue, that no value is empty and that no placeholder was lost |
+| **Validation** | `npm run i18n:check` checks the English catalogue for duplicate keys, empty values and unbalanced placeholders |
 
-The language is chosen in **Settings → General**, and the settings show how much
-of it is translated.
+A new language is added when a complete, reviewed catalogue exists; the runtime already
+supports a list of locales.
 
 ## Accessibility
 
@@ -173,7 +173,7 @@ of it is translated.
 * the focus is always visible (`:focus-visible`), and the tool windows, the status bar and the
   command palette are named for the screen reader;
 * animations are switched off when the system asks for less movement
-  (`prefers-reduced-motion`), or when the setting **Animations** is off.
+  (`prefers-reduced-motion`).
 
 ## Settings and user data
 
@@ -185,7 +185,7 @@ The native app stores its data in the platform application-data folder:
 | macOS | `~/Library/Application Support/dev.flintqode.app` |
 | Linux | `~/.local/share/dev.flintqode.app` |
 
-`settings.json`, `session.json`, `recent.json`, `plugins/` and `logs/flintqode.log`
+`settings.json`, `session.json`, `recent.json` and `logs/flintqode.log`
 live there. The formats are the same JSON documents the earlier builds used, so
 an existing profile keeps working.
 

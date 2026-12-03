@@ -24,7 +24,6 @@ import type {
   Eol,
   FilePayload,
   OpenDialogOptions,
-  PluginManifest,
   SaveDialogOptions,
   SessionState,
   Settings,
@@ -314,10 +313,6 @@ export function createApi(): FlintQodeApi {
       },
     },
 
-    plugins: {
-      list: () => (isTauri() ? call<PluginManifest[]>('plugins_list') : Promise.resolve([])),
-    },
-
     clipboard: {
       readText: async () => {
         if (isTauri()) return readNativeClipboard()
@@ -351,7 +346,6 @@ export function createApi(): FlintQodeApi {
       // own these actions now, so the calls stay successful no-ops.
       setRecent: async () => true,
       setProfile: async () => true,
-      setLocale: async () => true,
       setKeybindings: async () => true,
       accelerators: async () => [],
     },

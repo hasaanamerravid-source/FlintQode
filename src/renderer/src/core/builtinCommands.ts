@@ -30,7 +30,6 @@ import {
   urlDecode,
   urlEncode,
 } from './transforms'
-import { loadMacros, playMacro, saveMacros, startRecording, type MacroEvent } from './macros'
 import { languageLabel } from './languages'
 import {
   applyCodeAction,
@@ -225,8 +224,6 @@ async function exportActiveAsHtml(): Promise<void> {
     state.toast(`Export failed: ${String(error)}`, 'error')
   }
 }
-
-let recorder: { stop: () => MacroEvent[]; record: (e: MacroEvent) => void; isRecording: () => boolean } | null = null
 
 /** Toggle a boolean setting and remember it for the next session. */
 function toggleSetting(
@@ -561,8 +558,7 @@ export const builtinCommands: Command[] = [
     category: 'Editor',
     shortcut: 'Ctrl+T',
     run: async () => {
-      const result = await import('./lspCommands')
-      await result.searchWorkspaceSymbols()
+      await searchWorkspaceSymbols()
     },
   },
   {
@@ -685,7 +681,6 @@ export const builtinCommands: Command[] = [
     id: 'edit.transposeChars',
     title: 'Transpose characters',
     category: 'Edit',
-    shortcut: 'Ctrl+T',
     run: () => {
       const view = activeView()
       if (!view) return
@@ -907,7 +902,7 @@ export const builtinCommands: Command[] = [
     id: 'edit.nextBookmark',
     title: 'Next bookmark',
     category: 'Edit',
-    shortcut: 'F2',
+    shortcut: 'Alt+F2',
     run: () => {
       const view = activeView()
       if (!view) return
@@ -918,7 +913,7 @@ export const builtinCommands: Command[] = [
     id: 'edit.prevBookmark',
     title: 'Previous bookmark',
     category: 'Edit',
-    shortcut: 'Shift+F2',
+    shortcut: 'Alt+Shift+F2',
     run: () => {
       const view = activeView()
       if (!view) return
@@ -1209,19 +1204,6 @@ export const builtinCommands: Command[] = [
     },
   },
   {
-    id: 'format.encode',
-    title: 'Encode with…',
-    category: 'Format',
-    hidden: true,
-    run: (payload?: unknown) => {
-      const id = String(payload ?? '')
-      const tab = activeTab()
-      if (!tab || !id) return
-      store().updateTab(tab.id, { encoding: id })
-      store().toast(`Save will use ${id}`)
-    },
-  },
-  {
     id: 'format.convertTo',
     title: 'Convert file encoding to…',
     category: 'Format',
@@ -1263,42 +1245,6 @@ export const builtinCommands: Command[] = [
     run: () => applyTransform((text) => sortLines(text, true)),
   },
   {
-    id: 'format.sortAscInsensitive',
-    title: 'Sort lines ascending (case-insensitive)',
-    category: 'Format',
-    run: () => applyTransform((text) => sortLinesCaseInsensitive(text)),
-  },
-  {
-    id: 'format.sortDescInsensitive',
-    title: 'Sort lines descending (case-insensitive)',
-    category: 'Format',
-    run: () => applyTransform((text) => sortLinesCaseInsensitive(text, true)),
-  },
-  {
-    id: 'format.reverseLines',
-    title: 'Reverse lines',
-    category: 'Format',
-    run: () => applyTransform(reverseLines),
-  },
-  {
-    id: 'format.shuffleLines',
-    title: 'Shuffle lines',
-    category: 'Format',
-    run: () => applyTransform(shuffleLines),
-  },
-  {
-    id: 'format.sortByLengthAsc',
-    title: 'Sort lines by length (shortest first)',
-    category: 'Format',
-    run: () => applyTransform((text) => sortLinesByLength(text, false)),
-  },
-  {
-    id: 'format.sortByLengthDesc',
-    title: 'Sort lines by length (longest first)',
-    category: 'Format',
-    run: () => applyTransform((text) => sortLinesByLength(text, true)),
-  },
-  {
     id: 'format.removeDuplicates',
     title: 'Remove duplicate lines',
     category: 'Format',
@@ -1309,12 +1255,6 @@ export const builtinCommands: Command[] = [
     title: 'Trim trailing whitespace',
     category: 'Format',
     run: () => applyTransform(trimTrailingWhitespace),
-  },
-  {
-    id: 'format.trimLeading',
-    title: 'Trim leading whitespace',
-    category: 'Format',
-    run: () => applyTransform(trimLeadingWhitespace),
   },
   {
     id: 'format.joinLines',
@@ -1372,58 +1312,6 @@ export const builtinCommands: Command[] = [
     run: () => applyTransform((text) => convertCase(text, 'constant')),
   },
   /* ------------------- encode / decode helpers -------------------- */
-  {
-    id: 'format.base64Encode',
-    title: 'Encode selection as Base64',
-    category: 'Format',
-    run: () => applyTransform(base64Encode),
-  },
-  {
-    id: 'format.base64Decode',
-    title: 'Decode selection from Base64',
-    category: 'Format',
-    run: () =>
-      applyTransform((text) => {
-        try {
-          return base64Decode(text)
-        } catch (error) {
-          store().toast(`Not valid Base64: ${String(error)}`, 'error')
-          return text
-        }
-      }),
-  },
-  {
-    id: 'format.urlEncode',
-    title: 'URL-encode selection',
-    category: 'Format',
-    run: () => applyTransform(urlEncode),
-  },
-  {
-    id: 'format.urlDecode',
-    title: 'URL-decode selection',
-    category: 'Format',
-    run: () =>
-      applyTransform((text) => {
-        try {
-          return urlDecode(text)
-        } catch (error) {
-          store().toast(`Not valid URL encoding: ${String(error)}`, 'error')
-          return text
-        }
-      }),
-  },
-  {
-    id: 'format.escapeHtml',
-    title: 'Escape HTML entities',
-    category: 'Format',
-    run: () => applyTransform(escapeHtml),
-  },
-  {
-    id: 'format.unescapeHtml',
-    title: 'Unescape HTML entities',
-    category: 'Format',
-    run: () => applyTransform(unescapeHtml),
-  },
   /* ---------------------- format documents ------------------------ */
   {
     id: 'format.jsonPretty',
@@ -1452,12 +1340,6 @@ export const builtinCommands: Command[] = [
           return text
         }
       }),
-  },
-  {
-    id: 'format.xmlFormat',
-    title: 'Format XML / HTML',
-    category: 'Format',
-    run: () => applyTransform(formatXml),
   },
   /* ------------------------ generators ---------------------------- */
   {
@@ -1512,64 +1394,6 @@ export const builtinCommands: Command[] = [
     },
   },
   {
-    id: 'tools.macroStart',
-    title: 'Start recording macro',
-    category: 'Tools',
-    run: () => {
-      if (recorder) return
-      recorder = startRecording()
-      store().toast('Recording macro…', 'success')
-    },
-  },
-  {
-    id: 'tools.macroStop',
-    title: 'Stop recording macro',
-    category: 'Tools',
-    run: async () => {
-      if (!recorder) return
-      const events = recorder.stop()
-      recorder = null
-      if (!events.length) {
-        store().toast('Macro recorded no events')
-        return
-      }
-      const name = await useUiStore.getState().ask({
-        title: 'Save macro',
-        message: 'Macro name',
-        defaultValue: `Macro ${new Date().toLocaleTimeString()}`,
-      })
-      if (!name) return
-      const macros = loadMacros()
-      macros.push({ name, events, createdAt: Date.now() })
-      saveMacros(macros)
-      store().toast(`Macro "${name}" saved`, 'success')
-    },
-  },
-  {
-    id: 'tools.macroPlay',
-    title: 'Play macro…',
-    category: 'Tools',
-    run: async () => {
-      const macros = loadMacros()
-      if (!macros.length) {
-        store().toast('No macros recorded yet')
-        return
-      }
-      const name = await useUiStore.getState().ask({
-        title: 'Play macro',
-        message: macros.map((m) => m.name).join(', '),
-        defaultValue: macros[0].name,
-      })
-      const macro = macros.find((m) => m.name === name)
-      if (!macro) return
-      playMacro(macro.events, (event) => {
-        if (event.type === 'insert') {
-          getEditor(store().activeTabId)?.insertText(event.value)
-        }
-      })
-    },
-  },
-  {
     id: 'tools.stopRun',
     title: 'Stop the running process',
     category: 'Tools',
@@ -1577,14 +1401,6 @@ export const builtinCommands: Command[] = [
     run: () => {
       // Use the run store so the panel leaves the "running" state as well.
       void import('./runState').then(({ stopRun }) => stopRun())
-    },
-  },
-  {
-    id: 'tools.characterMap',
-    title: 'Character map…',
-    category: 'Tools',
-    run: () => {
-      store().setDialog('charMap', true)
     },
   },
   {

@@ -17,7 +17,7 @@ were not part of this decision.
 FlintQode 1.4.5 ships a SolidJS 2 renderer:
 
 * `solid-js@2.0.3`, `@solidjs/web@2.0.3`, `@solidjs/vite-plugin@3.0.1` and Vite 8;
-* Node.js 22.12 or newer, recorded in `.nvmrc` and `package.json`;
+* Node.js 26 or newer, recorded in `.nvmrc` and `package.json`;
 * signals are the reactivity primitive; `src/renderer/src/state/compat.ts` keeps a
   `getState` / `setState` / `subscribe` facade so the tested command layer did not need a rewrite;
 * `src/renderer/src/styles/design-system.css` is the single visual identity layer, with stable
@@ -30,8 +30,8 @@ FlintQode 1.4.5 ships a SolidJS 2 renderer:
 * The renderer has no React or Zustand dependency.
 * Components read reactive values as functions and use Solid 2 lifecycle conventions
   (`onSettled`, `Loading`, `flush`, two-phase effects).
-* The command ids, native API surface, keybindings, translations and plugin contract are
+* The command ids, native API surface, keybindings and translations are
   unchanged, so installers and settings remain compatible with earlier 1.x builds.
 * The fresh screenshots on the website are captured from this renderer so the site and the
   application match.
-* CI now builds with Node 22.12 to match the local toolchain.
+* CI now builds with Node 26 to match the local toolchain.

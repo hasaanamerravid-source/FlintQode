@@ -36,7 +36,6 @@ import {
   setMenuAccelerators,
 } from './core/commands'
 import { useStatusStore } from './store/status'
-import { activateEnabledPlugins } from './core/plugins'
 import { applyAppearance } from './core/appearance'
 import { applyDocumentLocale, useT } from './core/i18n'
 import { Modal } from './components/Modal'
@@ -44,9 +43,6 @@ import { appActions, statusActions, useActiveTabId, useSettings, useTabs } from 
 
 /* Loaded on demand — they are only needed when the user opens them. */
 const LazyCompareView = lazy(() => import('./components/panels/CompareView').then((m) => ({ default: m.CompareView })))
-const LazyCharacterMap = lazy(() =>
-  import('./components/panels/CharacterMap').then((m) => ({ default: m.CharacterMap })),
-)
 
 /*
  * The commands are registered before the first render: the shortcuts of the
@@ -82,7 +78,6 @@ export default function App(): JSX.Element {
   const distractionFree = () => useAppStore().distractionFree
   const compareOpen = () => useAppStore().compareOpen
   const compareData = () => useAppStore().compareData
-  const charMapOpen = () => useAppStore().charMapOpen
   const externalChange = () => useAppStore().externalChange
   const pendingClose = () => useAppStore().pendingClose
   const bottomPanelVisible = () => useAppStore().bottomPanelVisible
@@ -106,12 +101,7 @@ export default function App(): JSX.Element {
 
   /* ---------------------------- bootstrap --------------------------- */
   onSettled(() => {
-    void appActions()
-      .init()
-      .then(() => {
-        const s = useAppStore.getState()
-        void activateEnabledPlugins(s.settings.plugins)
-      })
+    void appActions().init()
     // The folder of the settings holds the keybindings file.
     void loadKeybindings()
     void window.api.info().then((info) => {
@@ -180,8 +170,8 @@ export default function App(): JSX.Element {
   // The document knows which language it is in, so that the screen reader and
   // the browser pick the right spelling rules and the right direction.
   createEffect(
-    () => settings().language,
-    (language) => applyDocumentLocale(language),
+    () => 'en',
+    (locale) => applyDocumentLocale(locale),
   )
 
   /* ---------------------------- appearance --------------------------- */
@@ -529,19 +519,6 @@ export default function App(): JSX.Element {
             <p class="hint">{t('dialog.confirm.unsaved.hint')}</p>
           </Modal>
         )}
-      </Show>
-
-      <Show when={charMapOpen()}>
-        <Modal title={t('dialog.charMap.title')} onClose={() => useAppStore.getState().setDialog('charMap', false)}>
-          <Loading fallback={<div class="empty-state">{t('common.loading')}</div>}>
-            <LazyCharacterMap
-              onInsert={(char) => {
-                void runCommand('edit.insertText', char)
-              }}
-              onClose={() => useAppStore.getState().setDialog('charMap', false)}
-            />
-          </Loading>
-        </Modal>
       </Show>
 
       <Show when={dragging()}>

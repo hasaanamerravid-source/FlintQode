@@ -135,12 +135,12 @@ overridden by the application keymap (the handler returns early on `defaultPreve
 | `Escape` | Clear the input |
 | `Ctrl+C` | Interrupt the running command, but only when the input is empty — otherwise it copies the selection |
 
-## Commands without a shortcut
+## Commands without a default shortcut
 
 Most commands have no default shortcut: new window, save all, close all, the Format commands
-(sort, trim, join, case, encoding, line ending), the Tools commands (compare, macros, character
-map, run), the panel commands and every plugin command. They are reachable from the command
-palette and the in-app menu, and any of them can be given a key in `keybindings.json`.
+(sort, trim, join, case, encoding, line ending), the Tools commands (compare, run), the panel
+commands and every built-in command without a key. They are reachable from the command palette
+and the in-app menu, and any of them can be given a key in `keybindings.json`.
 
 The command palette shows the shortcut of every command that has one. **Settings ▸ Shortcuts**
 lists the commands that have a shortcut, lets the user change them and writes the change into
@@ -150,4 +150,4 @@ lists the commands that have a shortcut, lets the user change them and writes th
 ## See also
 
 * [architecture.md](architecture.md) — the command registry and the editor abstraction.
-* [extension-api.md](extension-api.md) — commands contributed by a plugin.
+* [adr/index.md](adr/index.md) — the design records of the project.

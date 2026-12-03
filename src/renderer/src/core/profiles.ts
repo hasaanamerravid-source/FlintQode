@@ -41,7 +41,6 @@ export function panelAllowed(profile: Profile, panel: string): boolean {
     case 'outline':
     case 'problems':
     case 'run':
-    case 'plugins':
       // The code tools are always available.
       return true
     default:

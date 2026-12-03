@@ -2,6 +2,9 @@ import { create } from '@/state/compat'
 import type { Eol, SessionState, Settings, Tab } from '@shared/types'
 import { translate, type MessageKey } from '@shared/i18n'
 import { DEFAULT_SETTINGS, mergeDiagnostics } from '../core/defaults'
+import { themePackEntry } from '../core/themePack'
+import { SYNTAX_THEMES } from '../core/syntaxThemes'
+import { ICON_THEMES } from '../core/iconThemes'
 import { getEditor } from '../core/editors'
 import { runCommand } from '../core/commands'
 import { sfx } from '../core/soundFx'
@@ -12,10 +15,10 @@ import { rememberWorkspace } from '../core/recentWorkspaces'
  * depend on the React layer, so the translation runtime is used directly.
  */
 function tr(key: MessageKey, params?: Record<string, string | number>): string {
-  return translate(useAppStore.getState().settings.language, key, params)
+  return translate('en', key, params)
 }
 
-export type SidePanel = 'files' | 'search' | 'outline' | 'plugins' | 'problems' | 'run'
+export type SidePanel = 'files' | 'search' | 'outline' | 'problems' | 'run'
 
 export type BottomTab = 'problems' | 'run' | 'terminal'
 
@@ -45,7 +48,6 @@ interface AppState {
   settingsOpen: boolean
   aboutOpen: boolean
   compareOpen: boolean
-  charMapOpen: boolean
   welcomeOpen: boolean
   /** An external change (the file changed on disk) waiting for the user. */
   externalChange: { path: string; name: string; content: string; encoding: string; eol: Eol } | null
@@ -82,7 +84,7 @@ interface AppState {
   setPalette: (open: boolean) => void
   setPaletteMode: (mode: 'commands' | 'files') => void
   setCompareData: (data: { left: string; right: string; leftName: string; rightName: string } | null) => void
-  setDialog: (which: 'settings' | 'about' | 'compare' | 'charMap' | 'welcome', open: boolean) => void
+  setDialog: (which: 'settings' | 'about' | 'compare' | 'welcome', open: boolean) => void
   setExternalChange: (
     change: { path: string; name: string; content: string; encoding: string; eol: Eol } | null,
   ) => void
@@ -448,7 +450,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   settingsOpen: false,
   aboutOpen: false,
   compareOpen: false,
-  charMapOpen: false,
   welcomeOpen: false,
   externalChange: null,
   pendingClose: null,
@@ -481,6 +482,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     // The note taking profiles were retired: FlintQode is a code workspace.
     settings.profile = 'coding'
+
+    // A theme or icon set that is no longer shipped falls back to the default
+    // instead of leaving the picker with no selection.
+    if (!themePackEntry(settings.syntaxTheme) && !SYNTAX_THEMES.some((theme) => theme.id === settings.syntaxTheme)) {
+      settings.syntaxTheme = DEFAULT_SETTINGS.syntaxTheme
+    }
+    if (!ICON_THEMES.some((theme) => theme.id === settings.iconTheme)) {
+      settings.iconTheme = DEFAULT_SETTINGS.iconTheme
+    }
 
     // One read feeds both tab restoration and crash recovery. The old startup
     // loaded the session twice and awaited one `exists` call per path.
@@ -677,6 +687,21 @@ export const useAppStore = create<AppState>((set, get) => ({
     const { tabs } = get()
     const tab = tabs.find((t) => t.id === id)
     if (!tab) return false
+
+    // Trim in the editor before the buffer is flushed, so what is written and
+    // what the user sees stay the same document.
+    if (get().settings.trimTrailingWhitespace) {
+      const editor = getEditor(id)
+      if (editor) {
+        const text = editor.getContent()
+        const trimmed = text
+          .split('\n')
+          .map((line) => line.replace(/[ \t]+$/, ''))
+          .join('\n')
+        if (trimmed !== text) editor.setContent(trimmed)
+      }
+    }
+
     get().flushTab(id)
     const fresh = get().tabs.find((t) => t.id === id)
     if (!fresh) return false
@@ -691,7 +716,9 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     let target = fresh.path
     if (!target || saveAs) {
-      const suggested = fresh.path ? fresh.path : fresh.name
+      // An untitled buffer has no extension; suggest a text file instead of a
+      // name the dialog cannot resolve to a folder.
+      const suggested = fresh.path ? fresh.path : fresh.name.includes('.') ? fresh.name : `${fresh.name}.txt`
       const result = await window.api.fs.saveDialog({
         title: 'Save file',
         defaultPath: suggested,
@@ -817,7 +844,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (which === 'settings') set({ settingsOpen: open })
     if (which === 'about') set({ aboutOpen: open })
     if (which === 'compare') set({ compareOpen: open })
-    if (which === 'charMap') set({ charMapOpen: open })
     if (which === 'welcome') set({ welcomeOpen: open })
   },
   setDistractionFree: (on) => set({ distractionFree: on }),
