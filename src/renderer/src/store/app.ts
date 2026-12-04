@@ -1,5 +1,5 @@
 import { create } from '@/state/compat'
-import type { Eol, SessionState, Settings, Tab } from '@shared/types'
+import type { Eol, FilePayload, SessionState, Settings, Tab } from '@shared/types'
 import { translate, type MessageKey } from '@shared/i18n'
 import { DEFAULT_SETTINGS, mergeDiagnostics } from '../core/defaults'
 import { themePackEntry } from '../core/themePack'
@@ -9,6 +9,7 @@ import { getEditor } from '../core/editors'
 import { runCommand } from '../core/commands'
 import { sfx } from '../core/soundFx'
 import { rememberWorkspace } from '../core/recentWorkspaces'
+import { pathKey, samePath } from '../core/paths'
 
 /**
  * The text of a message in the language of the user. The store must not
@@ -74,6 +75,8 @@ interface AppState {
   setTabDirty: (id: string, dirty: boolean) => void
   flushTab: (id: string) => void
   saveTab: (id: string, saveAs?: boolean) => Promise<boolean>
+  /** Re-read a file from disk using an explicitly chosen encoding. */
+  reopenTab: (id: string, encoding: string) => Promise<void>
   saveAll: () => Promise<void>
   setSettings: (patch: Partial<Settings>) => void
   saveSettings: () => Promise<void>
@@ -121,10 +124,15 @@ interface CrashTrailTab {
 type SessionWithTrail = (SessionState & { crashTrail?: CrashTrailTab[] }) | null
 
 /** Recover unsaved buffers from a session that has already been loaded. */
-function applyCrashTrail(session: SessionWithTrail, tabs: Tab[], set: (partial: Partial<AppState>) => void): void {
+function applyCrashTrail(
+  session: SessionWithTrail,
+  tabs: Tab[],
+  defaults: Settings,
+  set: (partial: Partial<AppState>) => void,
+): void {
   let current = tabs
   for (const entry of session?.crashTrail ?? []) {
-    if (current.some((tab) => tab.path?.toLowerCase() === entry.path?.toLowerCase())) continue
+    if (current.some((tab) => samePath(tab.path, entry.path))) continue
     const tab: Tab = {
       id: nextTabId(),
       path: entry.path,
@@ -133,14 +141,53 @@ function applyCrashTrail(session: SessionWithTrail, tabs: Tab[], set: (partial: 
       language: entry.language,
       content: entry.content,
       dirty: entry.dirty,
-      encoding: DEFAULT_SETTINGS.defaultEncoding,
-      eol: DEFAULT_SETTINGS.defaultEol,
+      encoding: defaults.defaultEncoding,
+      eol: defaults.defaultEol,
       readonly: false,
       view: 'source',
     }
     current = [...current, tab]
     set({ tabs: current, activeTabId: tab.id })
   }
+}
+
+/** Files that are being read right now, so a double click cannot open them twice. */
+const opening = new Set<string>()
+
+/**
+ * Session writes are serialised. `persistSession` and `saveCrashTrail` used to
+ * race each other (a load-merge-save on one side and a plain save on the
+ * other), so whichever landed last could wipe the crash trail.
+ */
+let sessionWrite: Promise<void> = Promise.resolve()
+
+function queueSession(state: SessionState): Promise<void> {
+  const write = (): Promise<void> => window.api.session.save(state).catch(() => undefined)
+  sessionWrite = sessionWrite.then(write, write)
+  return sessionWrite
+}
+
+function sessionPayload(): SessionState {
+  const { tabs, activeTabId } = useAppStore.getState()
+  const MAX_CONTENT = 512 * 1024
+  return {
+    tabs: tabs.map((tab) => ({
+      ...tab,
+      content: tab.content.length > MAX_CONTENT ? '' : tab.content,
+    })),
+    activeTabId,
+    // The trail keeps the full buffer so a crash cannot lose an unsaved file
+    // that is larger than the session content limit.
+    crashTrail: tabs.map((tab) => ({
+      id: tab.id,
+      path: tab.path,
+      name: tab.name,
+      mode: tab.mode,
+      language: tab.language,
+      dirty: tab.dirty,
+      content: tab.content,
+    })),
+  } as SessionState
 }
 
 /** File watchers, one per open file, used to detect external changes. */
@@ -173,10 +220,17 @@ function unwatchFile(path: string): void {
 /** Reload the file when it changed on disk and the buffer is clean. */
 async function reloadIfChanged(path: string): Promise<void> {
   const state = useAppStore.getState()
-  const tab = state.tabs.find((t) => t.path?.toLowerCase() === path.toLowerCase())
+  const tab = state.tabs.find((t) => samePath(t.path, path))
   if (!tab) return
   try {
     const payload = await window.api.fs.readFile(path)
+    if (payload.binary) {
+      // The file turned into a binary (or was replaced by one). Keep the text
+      // that is in the editor but make it read-only so it cannot be saved back.
+      state.updateTab(tab.id, { readonly: true })
+      state.toast(tr('toast.binaryFile'), 'error')
+      return
+    }
     if (payload.content === tab.content) return
     if (tab.dirty) {
       // The file changed on disk while the user had unsaved edits: ask before
@@ -190,7 +244,7 @@ async function reloadIfChanged(path: string): Promise<void> {
       })
       return
     }
-    state.updateTab(tab.id, { content: payload.content, encoding: payload.encoding, eol: payload.eol })
+    state.updateTab(tab.id, { ...diskPatch(payload), dirty: false })
     state.toast(tr('toast.fileReloaded', { name: tab.name }))
   } catch {
     state.toast(tr('toast.fileUnreadable', { name: tab.name }), 'error')
@@ -200,7 +254,35 @@ async function reloadIfChanged(path: string): Promise<void> {
 let toastSeq = 0
 let lastSettingsError = ''
 
-function baseTab(path: string | null, name: string): Tab {
+const LARGE_FILE_BYTES = 4 * 1024 * 1024
+
+/** The tab fields that mirror the file on disk. */
+function diskPatch(payload: FilePayload): Partial<Tab> {
+  const large = payload.size > LARGE_FILE_BYTES
+  return {
+    content: payload.content,
+    encoding: payload.encoding,
+    eol: payload.eol,
+    size: payload.size,
+    readonly: large,
+    largeFile: large,
+    truncatedBytes: payload.truncatedBytes,
+  }
+}
+
+/** Trim trailing whitespace without destroying Markdown hard breaks. */
+function trimTrailing(text: string, language: string): string {
+  const markdown = language === 'markdown'
+  return text
+    .split('\n')
+    .map((line) => {
+      if (markdown && / {2,}$/.test(line)) return line.replace(/[ \t]+$/, '  ')
+      return line.replace(/[ \t]+$/, '')
+    })
+    .join('\n')
+}
+
+function baseTab(path: string | null, name: string, defaults: Settings = useAppStore.getState().settings): Tab {
   return {
     id: nextTabId(),
     path,
@@ -208,8 +290,8 @@ function baseTab(path: string | null, name: string): Tab {
     mode: 'code',
     content: '',
     dirty: false,
-    encoding: DEFAULT_SETTINGS.defaultEncoding,
-    eol: DEFAULT_SETTINGS.defaultEol,
+    encoding: defaults.defaultEncoding,
+    eol: defaults.defaultEol,
     language: 'text',
     readonly: false,
     view: 'source',
@@ -552,7 +634,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ ready: true })
     // Recover unsaved buffers that were saved before a crash or exit. This uses
     // the session we already read instead of loading it a second time.
-    applyCrashTrail(session, get().tabs, set)
+    applyCrashTrail(session, get().tabs, get().settings, set)
   },
 
   newTab: (opts) => {
@@ -563,11 +645,16 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   openPath: async (path) => {
     const { tabs } = get()
-    const existing = tabs.find((t) => t.path?.toLowerCase() === path.toLowerCase())
+    const existing = tabs.find((t) => samePath(t.path, path))
     if (existing) {
       set({ activeTabId: existing.id })
       return
     }
+    const key = pathKey(path)
+    // A CLI argument and a session restore (or a double click) can ask for the
+    // same file before the first read finishes.
+    if (opening.has(key)) return
+    opening.add(key)
     try {
       const { mode, language } = modeForPath(path)
       const name = path.split(/[\\/]/).pop() ?? path
@@ -580,16 +667,10 @@ export const useAppStore = create<AppState>((set, get) => ({
         get().toast(tr('toast.binaryFile'), 'error')
         return
       }
-      tab.content = payload.content
-      tab.encoding = payload.encoding
-      tab.eol = payload.eol
-      tab.size = payload.size
+      Object.assign(tab, diskPatch(payload))
       // Very large files are shown read-only and without highlighting: parsing
       // hundreds of megabytes would freeze the editor.
-      if (payload.size > 4 * 1024 * 1024) {
-        tab.largeFile = true
-        tab.readonly = true
-        tab.truncatedBytes = payload.truncated ? payload.size - payload.content.length : 0
+      if (tab.largeFile) {
         get().toast(tr('toast.largeFile', { size: Math.round(payload.size / 1024 / 1024) }), 'error')
       }
       if (payload.kind === 'markdown') {
@@ -605,6 +686,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       set((s) => ({ settings: { ...s.settings, recentFiles: files } }))
     } catch (err) {
       get().toast(tr('toast.couldNotOpen', { name: path, error: String(err) }), 'error')
+    } finally {
+      opening.delete(key)
     }
   },
 
@@ -684,35 +767,34 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   saveTab: async (id, saveAs = false) => {
-    const { tabs } = get()
-    const tab = tabs.find((t) => t.id === id)
+    const tab = get().tabs.find((t) => t.id === id)
     if (!tab) return false
 
+    // A truncated or read-only buffer must never be written back to disk: the
+    // content is only a prefix of the real file, so saving would destroy the
+    // rest of it. Save As is no exception.
+    if (tab.readonly || tab.truncatedBytes) {
+      get().toast(tr('toast.truncatedFile'), 'error')
+      return false
+    }
+
     // Trim in the editor before the buffer is flushed, so what is written and
-    // what the user sees stay the same document.
+    // what the user sees stay the same document. The guard above runs first:
+    // a read-only buffer must not be mutated.
+    let trimmedInEditor = false
     if (get().settings.trimTrailingWhitespace) {
       const editor = getEditor(id)
       if (editor) {
         const text = editor.getContent()
-        const trimmed = text
-          .split('\n')
-          .map((line) => line.replace(/[ \t]+$/, ''))
-          .join('\n')
+        const trimmed = trimTrailing(text, tab.language)
         if (trimmed !== text) editor.setContent(trimmed)
+        trimmedInEditor = true
       }
     }
 
     get().flushTab(id)
     const fresh = get().tabs.find((t) => t.id === id)
     if (!fresh) return false
-
-    // A truncated or read-only buffer must never be written back to disk: the
-    // content is only a prefix of the real file, so saving would destroy the
-    // rest of it.
-    if (!saveAs && (fresh.readonly || fresh.truncatedBytes)) {
-      get().toast(tr('toast.truncatedFile'), 'error')
-      return false
-    }
 
     let target = fresh.path
     if (!target || saveAs) {
@@ -735,18 +817,16 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     try {
       const settings = get().settings
-      let content = fresh.content
-      if (settings.trimTrailingWhitespace) {
-        content = content
-          .split('\n')
-          .map((line) => line.replace(/[ \t]+$/, ''))
-          .join('\n')
-      }
+      const content =
+        settings.trimTrailingWhitespace && !trimmedInEditor
+          ? trimTrailing(fresh.content, fresh.language)
+          : fresh.content
       await window.api.fs.writeFile(target, content, fresh.encoding, fresh.eol)
       // A new file (or Save As) may have a different extension: adopt the
       // language of the new name so syntax highlighting and "Run file" work
       // immediately instead of treating the file as plain text.
       const language = fresh.path && !saveAs ? fresh.language : modeForPath(target).language
+      const previous = fresh.path
       get().updateTab(id, {
         path: target,
         name: target.split(/[\\/]/).pop() ?? target,
@@ -754,15 +834,44 @@ export const useAppStore = create<AppState>((set, get) => ({
         mode: modeForPath(target).mode,
         dirty: false,
       })
+      // Watch every saved path: the first save and Save As used to leave the
+      // new file unwatched, and the old path's watcher running.
+      if (previous && previous !== target) unwatchFile(previous)
+      watchFile(target)
       get().toast(tr('toast.saved', { name: target.split(/[\\/]/).pop() ?? target }), 'success')
       sfx('save')
-      await window.api.recent.add(target)
-      const files = await window.api.recent.list()
-      set((s) => ({ settings: { ...s.settings, recentFiles: files } }))
-      return true
     } catch (err) {
       get().toast(tr('toast.saveFailed', { error: String(err) }), 'error')
       return false
+    }
+
+    // Recent-file bookkeeping is not part of the save. A failure to update it
+    // must not report a file that is already on disk as failed.
+    try {
+      await window.api.recent.add(target)
+      const files = await window.api.recent.list()
+      set((s) => ({ settings: { ...s.settings, recentFiles: files } }))
+    } catch {
+      /* the save itself succeeded */
+    }
+    return true
+  },
+
+  reopenTab: async (id, encoding) => {
+    const tab = get().tabs.find((entry) => entry.id === id)
+    if (!tab?.path) return
+    try {
+      const payload = await window.api.fs.readFile(tab.path, encoding)
+      if (payload.binary) {
+        get().toast(tr('toast.binaryFile'), 'error')
+        return
+      }
+      // Reopen replaces the buffer, so unsaved edits are discarded explicitly
+      // by the command; the tab is clean afterwards.
+      get().updateTab(id, { ...diskPatch(payload), dirty: false })
+      get().toast(`Reopened as ${encoding}`, 'success')
+    } catch (err) {
+      get().toast(tr('toast.couldNotOpen', { name: tab.name, error: String(err) }), 'error')
     }
   },
 
@@ -807,24 +916,27 @@ export const useAppStore = create<AppState>((set, get) => ({
     // The user decided to keep the version in the editor.
     if (action === 'keep') return
     const state = get()
-    const tab = state.tabs.find((t) => t.path?.toLowerCase() === change.path.toLowerCase())
+    const tab = state.tabs.find((t) => samePath(t.path, change.path))
     if (!tab) return
     // Re-read at the moment the user confirms. The snapshot shown by the
     // dialog was taken when the watcher fired and may be minutes old.
-    let content = change.content
-    let encoding = change.encoding
-    let eol = change.eol
+    let payload: FilePayload
     try {
-      const payload = await window.api.fs.readFile(change.path)
-      content = payload.content
-      encoding = payload.encoding
-      eol = payload.eol
+      payload = await window.api.fs.readFile(change.path)
     } catch (err) {
       state.toast(tr('toast.couldNotOpen', { name: change.name, error: String(err) }), 'error')
       return
     }
+    if (payload.binary) {
+      state.updateTab(tab.id, { readonly: true })
+      state.toast(tr('toast.binaryFile'), 'error')
+      return
+    }
     if (action === 'reload') {
-      state.updateTab(tab.id, { content, encoding, eol, dirty: false })
+      // Apply the same flags as a normal open: a file that grew past the edit
+      // limit, or is now truncated, must become read-only instead of becoming
+      // a smaller editable buffer that overwrites the rest on the next save.
+      state.updateTab(tab.id, { ...diskPatch(payload), dirty: false })
       state.toast(tr('toast.fileReloaded', { name: tab.name }))
       return
     }
@@ -834,7 +946,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const normalise = (text: string): string => text.replace(/\r\n?/g, '\n')
     state.setCompareData({
       left: normalise(tab.content),
-      right: normalise(content),
+      right: normalise(payload.content),
       leftName: tab.name,
       rightName: change.name,
     })
@@ -879,48 +991,21 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   persistSession: async () => {
-    const { tabs, activeTabId, settings } = get()
-    if (!settings.restoreSession) return
-    // Keep the session file small: very large buffers are not worth persisting
-    // and would slow every start-up down.
-    const MAX_CONTENT = 512 * 1024
-    const state: SessionState = {
-      tabs: tabs.map((t) => ({
-        ...t,
-        content: t.content.length > MAX_CONTENT ? '' : t.content,
-      })),
-      activeTabId,
-    }
-    try {
-      await window.api.session.save(state)
-    } catch {
-      /* a failed session write must never break the app */
-    }
+    // A single writer queue and a single payload that always includes the
+    // crash trail. See `sessionWrite` above.
+    if (!get().settings.restoreSession) return
+    await queueSession(sessionPayload())
   },
 
   /** Persist every open tab (with its content) to the session as a crash trail. */
   saveCrashTrail: async () => {
-    const session = await window.api.session.load()
-    const crashTrail = get().tabs.map((tab) => ({
-      id: tab.id,
-      path: tab.path,
-      name: tab.name,
-      mode: tab.mode,
-      language: tab.language,
-      dirty: tab.dirty,
-      content: tab.content,
-    }))
-    try {
-      await window.api.session.save({ ...session, crashTrail } as SessionState)
-    } catch {
-      /* a failed write just means we lose the trail on crash */
-    }
+    await queueSession(sessionPayload())
   },
 
   /** Re-open any tabs that exist in the crash trail but not in the session. */
   loadCrashTrail: async () => {
     const session = (await window.api.session.load()) as SessionWithTrail
-    applyCrashTrail(session, get().tabs, set)
+    applyCrashTrail(session, get().tabs, get().settings, set)
   },
 }))
 

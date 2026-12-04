@@ -192,6 +192,11 @@ export const MENU_SECTIONS: MenuSection[] = [
       sep('code.sep3'),
       { id: 'format.setLanguage', label: 'Set Language…', items: choiceItems('format.setLanguage', LANGUAGE_CHOICES) },
       { id: 'format.setEncoding', label: 'Set Encoding…', items: choiceItems('format.setEncoding', ENCODING_CHOICES) },
+      {
+        id: 'format.reopenWithEncoding',
+        label: 'Reopen with Encoding…',
+        items: choiceItems('format.reopenWithEncoding', ENCODING_CHOICES),
+      },
       sep('code.sep4'),
       { id: 'search.matchBracket', label: 'Go to Matching Bracket', shortcut: 'Ctrl+B' },
       { id: 'search.markAll', label: 'Mark All Occurrences' },
@@ -213,6 +218,11 @@ export const MENU_SECTIONS: MenuSection[] = [
     items: [
       { id: 'format.setLanguage', label: 'Set Language…', items: choiceItems('format.setLanguage', LANGUAGE_CHOICES) },
       { id: 'format.setEncoding', label: 'Set Encoding…', items: choiceItems('format.setEncoding', ENCODING_CHOICES) },
+      {
+        id: 'format.reopenWithEncoding',
+        label: 'Reopen with Encoding…',
+        items: choiceItems('format.reopenWithEncoding', ENCODING_CHOICES),
+      },
       {
         id: 'format.convertTo',
         label: 'Convert File Encoding to…',

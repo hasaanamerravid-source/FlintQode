@@ -53,6 +53,8 @@ export interface FilePayload {
   size: number
   /** True when the file was larger than the editor can hold: the content is a prefix. */
   truncated: boolean
+  /** Number of bytes at the end of the file that are not in `content`. */
+  truncatedBytes: number
 }
 
 export type FileKind = 'text' | 'html' | 'markdown' | 'csv' | 'binary'

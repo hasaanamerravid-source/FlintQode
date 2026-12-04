@@ -147,25 +147,38 @@ impl Glob {
     }
 }
 
-fn matcher_of(request: &SearchRequest) -> Option<Regex> {
+/// Build the matcher. `Ok(None)` means the query is empty; `Err` is an invalid
+/// regular expression, which must be reported instead of silently degrading to
+/// a literal search.
+fn matcher_of(request: &SearchRequest) -> Result<Option<Regex>, String> {
     let query = request.query.trim();
     if query.is_empty() {
-        return None;
+        return Ok(None);
     }
-    let mut source = if request.regex.unwrap_or(false) {
+    let source = if request.regex.unwrap_or(false) {
         query.to_string()
     } else {
         regex::escape(query)
     };
+    let mut source = source;
     if request.whole_word.unwrap_or(false) {
         source = format!(r"\b(?:{source})\b");
     }
-    if !request.case_sensitive.unwrap_or(false) {
-        source = format!("(?i){source}");
-    }
-    Regex::new(&source)
-        .ok()
-        .or_else(|| Regex::new(&format!("(?i){}", regex::escape(query))).ok())
+    // `^` and `$` must match at the start/end of every line, not only of the
+    // whole file. The `s` flag is intentionally not set: `.` still excludes
+    // newlines.
+    let pattern = format!("(?m){source}");
+    let pattern = if request.case_sensitive.unwrap_or(false) {
+        pattern
+    } else {
+        format!("(?i){pattern}")
+    };
+    Regex::new(&pattern).map(Some).map_err(|error| {
+        format!(
+            "Invalid regular expression: {}",
+            error.to_string().lines().next().unwrap_or("unknown error")
+        )
+    })
 }
 
 fn collect_files(folder: &str, glob: &Glob, limit: usize) -> Vec<PathBuf> {
@@ -262,16 +275,26 @@ pub fn search_in_files(request: &SearchRequest) -> SearchResult {
         SEARCH_GENERATION.store(generation, Ordering::SeqCst);
     }
     let superseded = || generation > 0 && SEARCH_GENERATION.load(Ordering::SeqCst) > generation;
-    let Some(matcher) = matcher_of(request) else {
-        return SearchResult {
-            matches: Vec::new(),
-            files: 0,
-            skipped: 0,
-            truncated: false,
-            took: started.elapsed().as_millis() as u64,
-            cancelled: false,
-            error: None,
-        };
+    let matcher = match matcher_of(request) {
+        Ok(Some(matcher)) => matcher,
+        Ok(None) => {
+            return SearchResult {
+                matches: Vec::new(),
+                files: 0,
+                skipped: 0,
+                truncated: false,
+                took: started.elapsed().as_millis() as u64,
+                cancelled: false,
+                error: None,
+            };
+        }
+        Err(error) => {
+            return SearchResult {
+                took: started.elapsed().as_millis() as u64,
+                error: Some(error),
+                ..SearchResult::default()
+            };
+        }
     };
     if request.folder.trim().is_empty() {
         return SearchResult {
@@ -365,13 +388,23 @@ pub fn search_in_files(request: &SearchRequest) -> SearchResult {
 /// Replace the hits in the files of a folder.
 pub fn replace_in_files(request: &SearchRequest) -> ReplaceResult {
     let started = Instant::now();
-    let Some(matcher) = matcher_of(request) else {
-        return ReplaceResult {
-            changed: 0,
-            replaced: 0,
-            took: started.elapsed().as_millis() as u64,
-            error: None,
-        };
+    let matcher = match matcher_of(request) {
+        Ok(Some(matcher)) => matcher,
+        Ok(None) => {
+            return ReplaceResult {
+                changed: 0,
+                replaced: 0,
+                took: started.elapsed().as_millis() as u64,
+                error: None,
+            };
+        }
+        Err(error) => {
+            return ReplaceResult {
+                took: started.elapsed().as_millis() as u64,
+                error: Some(error),
+                ..ReplaceResult::default()
+            };
+        }
     };
     if request.folder.trim().is_empty() {
         return ReplaceResult {
@@ -418,12 +451,21 @@ pub fn replace_in_files(request: &SearchRequest) -> ReplaceResult {
             } else {
                 encoding.as_str()
             };
-            if encode_text(&text, probe_encoding) != bytes {
+            if encode_text(&text, probe_encoding).ok().as_deref() != Some(bytes.as_slice()) {
                 return None;
             }
             let count = matcher.find_iter(&text).count();
-            let next = matcher.replace_all(&text, replacement).into_owned();
-            Some((path.clone(), encode_text(&next, probe_encoding), count))
+            // In literal mode the replacement is inserted verbatim. `$1` and
+            // `$name` are expansion syntax, not literal text.
+            let next = if request.regex.unwrap_or(false) {
+                matcher.replace_all(&text, replacement).into_owned()
+            } else {
+                matcher
+                    .replace_all(&text, regex::NoExpand(replacement))
+                    .into_owned()
+            };
+            let encoded = encode_text(&next, probe_encoding).ok()?;
+            Some((path.clone(), encoded, count))
         })
         .collect();
 

@@ -1206,6 +1206,17 @@ export const builtinCommands: Command[] = [
     },
   },
   {
+    id: 'format.reopenWithEncoding',
+    title: 'Reopen with encoding…',
+    category: 'Format',
+    run: async (payload?: unknown) => {
+      const id = String(payload ?? '')
+      const tab = activeTab()
+      if (!tab || !id) return
+      await store().reopenTab(tab.id, id)
+    },
+  },
+  {
     id: 'format.convertTo',
     title: 'Convert file encoding to…',
     category: 'Format',

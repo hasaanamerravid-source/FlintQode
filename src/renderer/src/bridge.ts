@@ -40,6 +40,7 @@ import type {
   TerminalListItem,
   TerminalStartResult,
 } from '@shared/api'
+import { pathKey } from './core/paths'
 
 /** Is the page running inside the native Tauri webview? */
 export function isTauri(): boolean {
@@ -227,7 +228,7 @@ export function createApi(): FlintQodeApi {
     fs: {
       openDialog,
       saveDialog,
-      readFile: (path: string) => call<FilePayload>('fs_read_file', { path }),
+      readFile: (path: string, encoding?: string) => call<FilePayload>('fs_read_file', { path, encoding }),
       writeFile: (path: string, content: string, encoding: string, eol: Eol) =>
         call<void>('fs_write_file', { path, content, encoding, eol }),
       readDir: (path: string) => call<DirEntry[]>('fs_read_dir', { path }),
@@ -281,7 +282,7 @@ export function createApi(): FlintQodeApi {
       add: (path: string) => {
         if (isTauri()) return call<string[]>('recent_add', { path })
         const list = readLocal<string[]>(LOCAL_RECENT, [])
-        const next = [path, ...list.filter((entry) => entry.toLowerCase() !== path.toLowerCase())].slice(0, 30)
+        const next = [path, ...list.filter((entry) => pathKey(entry) !== pathKey(path))].slice(0, 30)
         writeLocal(LOCAL_RECENT, next)
         return Promise.resolve(next)
       },
@@ -404,6 +405,33 @@ export function createApi(): FlintQodeApi {
       },
       close: () => {
         void call<void>('win_close').catch((error) => console.warn('[flintqode] close failed', error))
+      },
+      destroy: () => {
+        const win = currentWindow()
+        if (!win) return
+        void win.destroy().catch((error) => console.warn('[flintqode] destroy failed', error))
+      },
+      onCloseRequested: (cb) => {
+        const win = currentWindow()
+        if (!win) return () => undefined
+        let disposed = false
+        let unlisten: UnlistenFn | undefined
+        void win
+          .onCloseRequested((event) => {
+            if (cb()) event.preventDefault()
+          })
+          .then((stop) => {
+            if (disposed) stop()
+            else unlisten = stop
+          })
+          .catch((error: unknown) => {
+            console.warn('[flintqode] cannot listen for close requests', error)
+          })
+        return () => {
+          disposed = true
+          unlisten?.()
+          unlisten = undefined
+        }
       },
       isMaximized: async () => {
         try {

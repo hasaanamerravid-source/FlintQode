@@ -12,6 +12,7 @@ import { useUiStore } from '../store/ui'
 import { getEditor } from './editors'
 import { useLspStore } from './lspState'
 import { fileUri, pathFromUri } from './lspIntegration'
+import { samePath } from './paths'
 import type { Problem } from './diagnostics'
 
 /** A place in a file, as the language servers describe it. */
@@ -83,7 +84,7 @@ export async function jumpTo(location: LspLocation): Promise<void> {
   const column = location.range.start.character
 
   const activeTab = state.tabs.find((t) => t.id === state.activeTabId)
-  if (activeTab?.path && activeTab.path.toLowerCase() === path.toLowerCase()) {
+  if (activeTab?.path && samePath(activeTab.path, path)) {
     const editor = getEditor(activeTab.id)
     const text = activeTab.content ?? ''
     editor?.goToOffset(offsetOf(text, location.range.start.line, column))

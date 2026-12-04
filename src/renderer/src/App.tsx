@@ -101,6 +101,25 @@ export default function App(): JSX.Element {
 
   /* ---------------------------- bootstrap --------------------------- */
   onSettled(() => {
+    // Ask the renderer before the window is torn down. Unsaved buffers are
+    // saved first; if a save is cancelled or fails, the close is aborted.
+    const stopClose = window.api.win.onCloseRequested(() => {
+      const state = useAppStore.getState()
+      if (!state.tabs.some((tab) => tab.dirty)) return false
+      void (async () => {
+        await state.saveAll()
+        const after = useAppStore.getState()
+        if (after.tabs.some((tab) => tab.dirty)) {
+          after.toast(t('common.unsavedChanges'), 'error')
+          return
+        }
+        await after.persistSession()
+        await after.saveCrashTrail()
+        await after.saveSettings()
+        window.api.win.destroy()
+      })()
+      return true
+    })
     void appActions().init()
     // The folder of the settings holds the keybindings file.
     void loadKeybindings()
@@ -116,6 +135,7 @@ export default function App(): JSX.Element {
     const stopCommands = onCommandsChanged(() => rebuildShortcutLookup(readKeybindingsSync()))
     rebuildShortcutLookup(readKeybindingsSync())
     return () => {
+      stopClose()
       stop()
       stopCommands()
     }

@@ -305,7 +305,12 @@ fn plan(request: &RunRequest) -> Result<Plan, String> {
                 if cfg!(windows) { "python" } else { "python3" },
             );
             require(&python)?;
-            Ok(simple(python, vec![file]))
+            // A pipe is not a TTY, so Python block-buffers stdout. `-u` and the
+            // environment variable both remove the buffering, which makes
+            // progress output and prompts appear while the program runs.
+            let mut result = simple(python, vec!["-u".into(), file]);
+            result.run.env.push(("PYTHONUNBUFFERED".into(), "1".into()));
+            Ok(result)
         }
         "go" => {
             let go = tool(request, &["go"], "go");
@@ -430,15 +435,51 @@ fn spawn(invocation: &Invocation) -> Result<Child, String> {
 
 async fn stream(app: AppHandle, mut pipe: impl AsyncReadExt + Unpin, stdout: bool) {
     let mut buffer = vec![0u8; 8192];
+    // A multi-byte character can straddle two reads. Keep the incomplete tail
+    // and emit it with the next chunk instead of replacing it with U+FFFD.
+    let mut tail: Vec<u8> = Vec::new();
+    let kind = if stdout { "stdout" } else { "stderr" };
     loop {
         match pipe.read(&mut buffer).await {
-            Ok(0) | Err(_) => break,
-            Ok(count) => emit(
-                &app,
-                if stdout { "stdout" } else { "stderr" },
-                Some(String::from_utf8_lossy(&buffer[..count]).into_owned()),
-                None,
-            ),
+            Ok(0) | Err(_) => {
+                if !tail.is_empty() {
+                    emit(
+                        &app,
+                        kind,
+                        Some(String::from_utf8_lossy(&tail).into_owned()),
+                        None,
+                    );
+                    tail.clear();
+                }
+                break;
+            }
+            Ok(count) => {
+                tail.extend_from_slice(&buffer[..count]);
+                let split = match std::str::from_utf8(&tail) {
+                    Ok(_) => tail.len(),
+                    Err(error) => match error.error_len() {
+                        // A genuinely invalid sequence is emitted lossily now.
+                        Some(length) => error.valid_up_to() + length,
+                        // An incomplete sequence waits for the next read.
+                        None => error.valid_up_to(),
+                    },
+                };
+                if split > 0 {
+                    let text = String::from_utf8_lossy(&tail[..split]).into_owned();
+                    tail.drain(..split);
+                    emit(&app, kind, Some(text), None);
+                }
+                // Invalid output can keep `valid_up_to` at zero forever.
+                if tail.len() > 64 * 1024 {
+                    emit(
+                        &app,
+                        kind,
+                        Some(String::from_utf8_lossy(&tail).into_owned()),
+                        None,
+                    );
+                    tail.clear();
+                }
+            }
         }
     }
 }

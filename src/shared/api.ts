@@ -163,7 +163,7 @@ export interface FlintQodeApi {
   fs: {
     openDialog(opts: OpenDialogOptions): Promise<DialogResult>
     saveDialog(opts: SaveDialogOptions): Promise<DialogResult>
-    readFile(path: string): Promise<FilePayload>
+    readFile(path: string, encoding?: string): Promise<FilePayload>
     writeFile(path: string, content: string, encoding: string, eol: Eol): Promise<void>
     readDir(path: string): Promise<DirEntry[]>
     listRecursive(path: string, maxDepth?: number): Promise<DirEntry[]>
@@ -272,6 +272,12 @@ export interface FlintQodeApi {
     minimize(): void
     toggleMaximize(): void
     close(): void
+    /** Close immediately, skipping the close-request handler. */
+    destroy(): void
+    /**
+     * Run `cb` before a native close. Returning true prevents the close.
+     */
+    onCloseRequested(cb: () => boolean): () => void
     isMaximized(): Promise<boolean>
     zoom(delta: number): void
     getZoom(): Promise<number>

@@ -63,6 +63,21 @@ function appendSystem(current: RunLine[], text: string): RunLine[] {
   return next.length > MAX_LINES ? next.slice(next.length - MAX_LINES) : next
 }
 
+/**
+ * Emit whatever is left after the last newline. A prompt, a progress dot or
+ * `print(..., end="")` is still output even though it makes a partial line.
+ */
+function flushBuffers(current: RunLine[]): RunLine[] {
+  let next = current
+  for (const type of ['stdout', 'stderr'] as const) {
+    const text = buffers[type]
+    buffers[type] = ''
+    if (!text) continue
+    next = next.concat([{ type, text: text.replace(/\r$/, '') }])
+  }
+  return next.length > MAX_LINES ? next.slice(next.length - MAX_LINES) : next
+}
+
 function handleEvent(event: RunEvent): void {
   switch (event.type) {
     case 'start':
@@ -81,7 +96,7 @@ function handleEvent(event: RunEvent): void {
     case 'error':
       useRunStore.setState((state) => ({
         running: false,
-        lines: appendSystem(state.lines, event.text ?? 'The run failed.'),
+        lines: appendSystem(flushBuffers(state.lines), event.text ?? 'The run failed.'),
       }))
       break
     case 'exit': {
@@ -89,7 +104,10 @@ function handleEvent(event: RunEvent): void {
       useRunStore.setState((state) => ({
         running: false,
         exitCode: code ?? null,
-        lines: appendSystem(state.lines, code === undefined ? 'Process stopped.' : `Exited with code ${code}`),
+        lines: appendSystem(
+          flushBuffers(state.lines),
+          code === undefined ? 'Process stopped.' : `Exited with code ${code}`,
+        ),
       }))
       break
     }

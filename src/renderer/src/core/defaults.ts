@@ -87,7 +87,8 @@ export const DEFAULT_SETTINGS: Settings = {
   autoIndent: true,
   trimTrailingWhitespace: false,
   defaultEncoding: 'utf8',
-  defaultEol: '\r\n',
+  // New files follow the platform convention: CRLF only on Windows.
+  defaultEol: typeof navigator !== 'undefined' && /Windows/i.test(navigator.userAgent) ? '\r\n' : '\n',
   restoreSession: true,
   autosaveInterval: 0,
   spellcheck: false,
