@@ -261,6 +261,7 @@ function diskPatch(payload: FilePayload): Partial<Tab> {
   const large = payload.size > LARGE_FILE_BYTES
   return {
     content: payload.content,
+    savedContent: normaliseEol(payload.content),
     encoding: payload.encoding,
     eol: payload.eol,
     size: payload.size,
@@ -280,6 +281,11 @@ function trimTrailing(text: string, language: string): string {
       return line.replace(/[ \t]+$/, '')
     })
     .join('\n')
+}
+
+/** A text for comparison: line endings must not create a false conflict. */
+function normaliseEol(text: string): string {
+  return text.replace(/\r\n?/g, '\n')
 }
 
 function baseTab(path: string | null, name: string, defaults: Settings = useAppStore.getState().settings): Tab {
@@ -821,6 +827,26 @@ export const useAppStore = create<AppState>((set, get) => ({
         settings.trimTrailingWhitespace && !trimmedInEditor
           ? trimTrailing(fresh.content, fresh.language)
           : fresh.content
+
+      // Do not silently overwrite a file that changed on disk after it was
+      // opened/last saved. The watcher usually catches this; re-check here
+      // because events can be missed or the file can change during editing.
+      if (!saveAs && fresh.path && samePath(fresh.path, target)) {
+        try {
+          const onDisk = await window.api.fs.readFile(target)
+          if (!onDisk.binary) {
+            const disk = normaliseEol(onDisk.content)
+            const baseline = normaliseEol(fresh.savedContent ?? fresh.content)
+            if (disk !== baseline && disk !== normaliseEol(content)) {
+              get().toast(tr('toast.saveConflict', { name: fresh.name }), 'error')
+              return false
+            }
+          }
+        } catch {
+          /* the file does not exist yet or cannot be read; let writeFile decide */
+        }
+      }
+
       await window.api.fs.writeFile(target, content, fresh.encoding, fresh.eol)
       // A new file (or Save As) may have a different extension: adopt the
       // language of the new name so syntax highlighting and "Run file" work
@@ -833,6 +859,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         language,
         mode: modeForPath(target).mode,
         dirty: false,
+        savedContent: normaliseEol(content),
       })
       // Watch every saved path: the first save and Save As used to leave the
       // new file unwatched, and the old path's watcher running.

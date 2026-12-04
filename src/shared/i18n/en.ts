@@ -637,6 +637,8 @@ export const en = {
   /* ------------------------------ notifications --------------------------- */
   'toast.saved': 'Saved {{name}}',
   'toast.saveFailed': 'Saving failed: {{error}}',
+  'toast.saveConflict':
+    '{{name}} changed on disk since you opened it. Reopen it or resolve the conflict before saving.',
   'toast.settingsFailed': 'Settings could not be saved: {{error}}',
   'toast.copied': 'Copied to the clipboard',
   'toast.deleted': 'Deleted {{name}}',

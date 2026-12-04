@@ -38,6 +38,8 @@ export interface Tab {
   largeFile?: boolean
   /** Number of bytes that are not shown (the file was truncated). */
   truncatedBytes?: number
+  /** The normalized content as it was last read or written; used for save conflicts. */
+  savedContent?: string
 }
 
 /** Result of reading a text file. */
