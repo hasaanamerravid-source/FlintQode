@@ -79,6 +79,11 @@
   -webkit-app-region: no-drag;
 }
 
+/* Leave room for the native traffic lights on macOS. */
+.titlebar.macos {
+  padding-left: 76px;
+}
+
 /*
  * The window can be dragged by the empty space and by the title text.
  */

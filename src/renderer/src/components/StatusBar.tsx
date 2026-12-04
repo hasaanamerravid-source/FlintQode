@@ -42,12 +42,25 @@ function StatusMenu(props: StatusMenuProps): JSX.Element {
 
   return (
     <div class="stat" ref={(node) => (el = node)} style={{ position: 'relative' }}>
-      <button class="stat" title={props.title} onClick={() => setOpen(!open())}>
+      <button
+        class="stat"
+        title={props.title}
+        aria-haspopup="menu"
+        aria-expanded={open() ? 'true' : 'false'}
+        onClick={() => setOpen(!open())}
+      >
         {props.label}
       </button>
       <Show when={open()}>
         <div
           class="palette"
+          role="menu"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              setOpen(false)
+            }
+          }}
           style={{
             position: 'absolute',
             bottom: '100%',
@@ -60,15 +73,19 @@ function StatusMenu(props: StatusMenuProps): JSX.Element {
           <div class="palette-list">
             <For each={props.items}>
               {(item) => (
-                <div
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={item.active ? 'true' : 'false'}
                   class={['palette-item', { selected: item.active }]}
+                  style={{ width: '100%' }}
                   onClick={() => {
                     setOpen(false)
                     props.onPick(item.value)
                   }}
                 >
                   <span class="cmd-title">{item.label}</span>
-                </div>
+                </button>
               )}
             </For>
           </div>

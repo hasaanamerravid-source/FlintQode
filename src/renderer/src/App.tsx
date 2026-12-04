@@ -542,11 +542,13 @@ export default function App(): JSX.Element {
       </Show>
 
       <Show when={dragging()}>
-        <div class="drag-overlay">{t('title.dropFiles')}</div>
+        <div class="drag-overlay" role="status">
+          {t('title.dropFiles')}
+        </div>
       </Show>
       <Show when={!ready()}>
         <div class="modal-backdrop">
-          <div class="modal small" role="dialog" aria-modal="true" aria-label={t('app.name')}>
+          <div class="modal small" role="dialog" aria-modal="true" aria-label={t('app.name')} aria-busy="true">
             <div class="modal-body">{t('common.loading')}</div>
           </div>
         </div>

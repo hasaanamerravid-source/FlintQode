@@ -248,10 +248,8 @@ fn find_local_executable(name: &str) -> Option<PathBuf> {
                 return Some(full);
             }
         }
-        match current.parent() {
-            Some(parent) => current = parent.to_path_buf(),
-            None => return None,
-        }
+        let parent = current.parent()?;
+        current = parent.to_path_buf();
     }
 }
 
@@ -384,6 +382,7 @@ struct LspOptions {
     root_path: Option<String>,
 }
 
+#[derive(Clone, PartialEq)]
 struct ResolvedConfig {
     command: String,
     args: Vec<String>,
@@ -437,7 +436,11 @@ fn resolve_config(options: &LspOptions, language: &str) -> Option<ResolvedConfig
         .unwrap_or_else(|| default_args.iter().map(|value| value.to_string()).collect());
     let env = override_entry
         .and_then(|entry| entry.env.clone())
-        .map(|map| map.into_iter().collect())
+        .map(|map| {
+            let mut values: Vec<(String, String)> = map.into_iter().collect();
+            values.sort();
+            values
+        })
         .unwrap_or_default();
     let initialization_options = override_entry
         .and_then(|entry| entry.initialization_options.clone())
@@ -470,6 +473,10 @@ struct LanguageServer {
     sync_kind: AtomicU8,
     open_close: AtomicBool,
     start_lock: AsyncMutex<()>,
+    /// When a failed start may be retried. Without this, a missing or crashing
+    /// server was spawned again on every keystroke.
+    retry_after: Mutex<Option<std::time::Instant>>,
+    failures: AtomicU64,
 }
 
 impl LanguageServer {
@@ -495,6 +502,8 @@ impl LanguageServer {
             sync_kind: AtomicU8::new(1),
             open_close: AtomicBool::new(true),
             start_lock: AsyncMutex::new(()),
+            retry_after: Mutex::new(None),
+            failures: AtomicU64::new(0),
         }
     }
 
@@ -526,11 +535,38 @@ impl LanguageServer {
         if self.state() == "ready" {
             return true;
         }
+        // A server that is missing or crashes immediately must not be spawned
+        // on every document change. Back off exponentially, up to 30 seconds.
+        if let Ok(guard) = self.retry_after.lock() {
+            if guard.is_some_and(|at| std::time::Instant::now() < at) {
+                return false;
+            }
+        }
         let _guard = self.start_lock.lock().await;
         if self.state() == "ready" {
             return true;
         }
+        if let Ok(guard) = self.retry_after.lock() {
+            if guard.is_some_and(|at| std::time::Instant::now() < at) {
+                return false;
+            }
+        }
         self.launch().await
+    }
+
+    fn schedule_retry(&self) {
+        let failures = self.failures.fetch_add(1, Ordering::SeqCst) + 1;
+        let seconds = (1u64 << failures.min(5)).min(30);
+        if let Ok(mut guard) = self.retry_after.lock() {
+            *guard = Some(std::time::Instant::now() + Duration::from_secs(seconds));
+        }
+    }
+
+    fn clear_retry(&self) {
+        self.failures.store(0, Ordering::SeqCst);
+        if let Ok(mut guard) = self.retry_after.lock() {
+            *guard = None;
+        }
     }
 
     async fn launch(self: &Arc<Self>) -> bool {
@@ -545,6 +581,7 @@ impl LanguageServer {
                 )),
                 None,
             );
+            self.schedule_retry();
             return false;
         }
 
@@ -555,13 +592,36 @@ impl LanguageServer {
                 Some(format!("{command} was not found on this machine")),
                 hint,
             );
+            self.schedule_retry();
             return false;
         };
 
         let program = resolved.to_string_lossy().to_string();
-        let mut process = Command::new(&program);
+        // Node-installed language servers are `.cmd` shims on Windows, which
+        // CreateProcess cannot execute directly. Run them through cmd.exe.
+        let mut process = {
+            #[cfg(windows)]
+            {
+                let lower = program.to_lowercase();
+                if lower.ends_with(".cmd") || lower.ends_with(".bat") {
+                    let mut command = Command::new("cmd");
+                    command.args(["/D", "/S", "/C", &program]);
+                    command.args(&self.config.args);
+                    command
+                } else {
+                    let mut command = Command::new(&program);
+                    command.args(&self.config.args);
+                    command
+                }
+            }
+            #[cfg(not(windows))]
+            {
+                let mut command = Command::new(&program);
+                command.args(&self.config.args);
+                command
+            }
+        };
         process
-            .args(&self.config.args)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -583,6 +643,7 @@ impl LanguageServer {
                     Some(format!("Could not start {command}: {error}")),
                     install_hint(&command),
                 );
+                self.schedule_retry();
                 return false;
             }
         };
@@ -594,6 +655,7 @@ impl LanguageServer {
                 None,
             );
             let _ = child.start_kill();
+            self.schedule_retry();
             return false;
         };
         let stdout = child.stdout.take();
@@ -667,12 +729,44 @@ impl LanguageServer {
                 .unwrap_or_else(|| format!("{} did not start correctly.", self.config.command));
             self.set_state("error", Some(message.clone()), None);
             self.stop().await;
+            self.schedule_retry();
             return false;
         }
         self.read_capabilities(&reply.result);
         self.notify("initialized", json!({})).await;
+        self.clear_retry();
         self.set_state("ready", None, None);
+        // A restart (after a crash or a configuration change) starts a fresh
+        // server process that has never seen the open documents. Replay them,
+        // otherwise diagnostics and completion silently stop working.
+        self.resync_documents().await;
         true
+    }
+
+    async fn resync_documents(&self) {
+        if self.sync_kind.load(Ordering::SeqCst) == 0 {
+            return;
+        }
+        let documents: Vec<(String, String, String)> = self
+            .documents
+            .lock()
+            .map(|documents| {
+                documents
+                    .iter()
+                    .filter(|(_, document)| server_key(&document.language) == self.key)
+                    .map(|(uri, document)| {
+                        (
+                            uri.clone(),
+                            document.language.clone(),
+                            document.text.clone(),
+                        )
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        for (uri, language, text) in documents {
+            self.open_document(&uri, &language, &text).await;
+        }
     }
 
     fn read_capabilities(&self, result: &Value) {
@@ -884,9 +978,19 @@ impl LanguageServer {
         }
     }
 
-    fn answer_for(&self, method: &str, _params: &Value) -> Value {
+    fn answer_for(&self, method: &str, params: &Value) -> Value {
         match method {
-            "workspace/configuration" => json!([]),
+            // One answer per requested section. Returning an empty array made
+            // strict servers (rust-analyzer, clangd) treat their settings as
+            // missing and fall back to defaults.
+            "workspace/configuration" => {
+                let count = params
+                    .get("items")
+                    .and_then(Value::as_array)
+                    .map(Vec::len)
+                    .unwrap_or(0);
+                Value::Array(vec![Value::Null; count])
+            }
             "workspace/workspaceFolders" => match &self.root {
                 Some(root) => {
                     let name = root
@@ -898,6 +1002,8 @@ impl LanguageServer {
                 None => Value::Null,
             },
             "workspace/applyEdit" => json!({ "applied": false }),
+            // The client does not open documents on behalf of a server.
+            "window/showDocument" => json!({ "success": false }),
             _ => Value::Null,
         }
     }
@@ -920,13 +1026,10 @@ impl LanguageServer {
             };
             match documents.get(uri) {
                 Some(document) => (document.language.clone(), document.text.clone()),
-                None => (
-                    self.languages
-                        .first()
-                        .cloned()
-                        .unwrap_or_else(|| "lsp".to_string()),
-                    String::new(),
-                ),
+                // Diagnostics for a file that is not open in the editor cannot
+                // be mapped to offsets (the text is unknown) and are stale by
+                // definition. Dropping them avoids wrong squiggles.
+                None => return,
             }
         };
         let mut problems = Vec::new();
@@ -959,6 +1062,11 @@ impl LanguageServer {
     }
 }
 
+/// The protocol allows a server to announce any message length. A corrupted
+/// stream must not be able to make the client allocate gigabytes.
+const MAX_MESSAGE_BYTES: usize = 64 * 1024 * 1024;
+const MAX_HEADER_BYTES: usize = 64 * 1024;
+
 async fn read_stdout(server: Arc<LanguageServer>, mut stdout: ChildStdout) {
     let mut buffer: Vec<u8> = Vec::new();
     let mut chunk = vec![0u8; 8192];
@@ -971,6 +1079,9 @@ async fn read_stdout(server: Arc<LanguageServer>, mut stdout: ChildStdout) {
         buffer.extend_from_slice(&chunk[..read]);
         loop {
             let Some(index) = find_header_end(&buffer) else {
+                if buffer.len() > MAX_HEADER_BYTES {
+                    buffer.clear();
+                }
                 break;
             };
             let header = String::from_utf8_lossy(&buffer[..index]).to_string();
@@ -978,6 +1089,11 @@ async fn read_stdout(server: Arc<LanguageServer>, mut stdout: ChildStdout) {
                 buffer.drain(..index + 4);
                 continue;
             };
+            if length > MAX_MESSAGE_BYTES {
+                eprintln!("[flintqode] language server announced a {length} byte message; closing");
+                server.on_reader_closed().await;
+                return;
+            }
             let start = index + 4;
             if buffer.len() < start + length {
                 break;
@@ -1116,6 +1232,7 @@ pub fn to_file_uri(value: &str) -> String {
 }
 
 /// Turn a `file:` uri into a path (a path stays as it is).
+#[allow(dead_code)]
 pub fn from_file_uri(value: &str) -> String {
     if !value.starts_with("file://") {
         return value.to_string();
@@ -1167,7 +1284,7 @@ fn client_capabilities() -> Value {
         "window": {
             "workDoneProgress": true,
             "showMessage": {},
-            "showDocument": { "support": true }
+            "showDocument": { "support": false }
         }
     })
 }
@@ -1281,7 +1398,7 @@ pub async fn lsp_did_change(
     let Some(server) = ensure_server(&app, &state, &language).await else {
         return Ok(false);
     };
-    let (version, old_text) = {
+    let (version, old_text, known) = {
         let Ok(mut documents) = state.documents.lock() else {
             return Ok(false);
         };
@@ -1292,12 +1409,12 @@ pub async fn lsp_did_change(
                 documents.insert(
                     uri.clone(),
                     Document {
-                        language,
+                        language: language.clone(),
                         text: params.text.clone(),
                         version,
                     },
                 );
-                (version, old)
+                (version, old, true)
             }
             None => {
                 documents.insert(
@@ -1308,10 +1425,17 @@ pub async fn lsp_did_change(
                         version: 1,
                     },
                 );
-                (1, String::new())
+                (1, String::new(), false)
             }
         }
     };
+    if !known {
+        // The first change can arrive for a document that was never opened
+        // (for example after the server restarted). Send a full didOpen
+        // instead of an incremental change against an empty document.
+        server.open_document(&uri, &language, &params.text).await;
+        return Ok(true);
+    }
     server
         .change_document(&uri, version, &old_text, &params.text)
         .await;
@@ -1423,14 +1547,17 @@ pub async fn lsp_configure(
         servers
             .iter()
             .filter_map(|(key, server)| {
-                let Some(language) = server.languages.first() else {
-                    return None;
-                };
+                let language = server.languages.first()?;
                 let Some(resolved) = resolve_config(&next, language) else {
                     return Some((key.clone(), server.clone()));
                 };
-                let same = resolved.command == server.config.command
-                    && resolved.args == server.config.args;
+                let same_root = server.root == next.root_path.clone().map(PathBuf::from);
+                let same = same_root
+                    && resolved.command == server.config.command
+                    && resolved.args == server.config.args
+                    && resolved.cwd == server.config.cwd
+                    && resolved.env == server.config.env
+                    && resolved.initialization_options == server.config.initialization_options;
                 if same {
                     None
                 } else {

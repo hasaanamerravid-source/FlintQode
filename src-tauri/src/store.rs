@@ -6,6 +6,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
@@ -89,6 +90,10 @@ fn read_value(path: &Path) -> Option<Value> {
     serde_json::from_str(&text).ok()
 }
 
+/// A unique suffix for temporary files. Two windows (or a session save racing
+/// a settings save of the same name) must never write the same temp file.
+static TEMP_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+
 fn write_value(path: &Path, value: &Value) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|error| error.to_string())?;
@@ -100,7 +105,8 @@ fn write_value(path: &Path, value: &Value) -> Result<(), String> {
         .file_name()
         .map(|value| value.to_string_lossy().to_string())
         .unwrap_or_else(|| "store.json".to_string());
-    let temporary = path.with_file_name(format!(".{name}.tmp"));
+    let sequence = TEMP_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    let temporary = path.with_file_name(format!(".{name}.{}.{sequence}.tmp", std::process::id()));
     {
         use std::io::Write;
         let mut file = fs::File::create(&temporary).map_err(|error| error.to_string())?;
@@ -114,13 +120,14 @@ fn write_value(path: &Path, value: &Value) -> Result<(), String> {
         Ok(()) => Ok(()),
         Err(first) => {
             // Some Windows and network filesystems refuse to replace an
-            // existing file. Removing the old copy and retrying keeps the
-            // "save" button working there.
-            let _ = fs::remove_file(path);
-            fs::rename(&temporary, path).map_err(|second| {
+            // existing file. Overwrite it in place instead of deleting it
+            // first: a failed rename then still leaves the old data intact.
+            let copied = fs::copy(&temporary, path).map_err(|second| {
                 let _ = fs::remove_file(&temporary);
                 format!("{first}; {second}")
-            })
+            });
+            let _ = fs::remove_file(&temporary);
+            copied.map(|_| ())
         }
     }
 }

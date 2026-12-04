@@ -11,6 +11,7 @@ on:
 
 jobs:
   build:
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -20,7 +21,8 @@ jobs:
           - platform: windows-latest
             args: ''
           - platform: macos-latest
-            args: ''
+            # Build Intel and Apple Silicon in one universal bundle.
+            args: '--target universal-apple-darwin'
     runs-on: ${{ matrix.platform }}
     steps:
       - name: Configure optional signing secrets
@@ -74,6 +76,13 @@ jobs:
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
 
       - name: Install frontend dependencies
         run: npm ci --no-audit --no-fund
@@ -90,15 +99,10 @@ jobs:
 
       - name: Rust format check
         working-directory: src-tauri
-        continue-on-error: true
-        run: cargo fmt --check
+        run: cargo fmt --all -- --check
 
       - name: Rust clippy
         working-directory: src-tauri
-        # The codebase predates this gate; keep it advisory until the
-        # existing warnings are cleared, so a release is never blocked by
-        # a lint that does not affect correctness.
-        continue-on-error: true
         run: cargo clippy --all-targets -- -D warnings
 
       - name: Rust tests
@@ -129,28 +133,11 @@ jobs:
           tagName: v__VERSION__
           releaseName: 'FlintQode v__VERSION__'
           releaseBody: |
-            FlintQode v1.7.0 — a focus release that removes the marketplace and trims the interface.
-
-            Removed:
-            - Extensions marketplace, plugin runtime, Extensions sidebar view and plugin settings.
-            - Character map panel, macro commands and the second sound set.
-
-            Changed:
-            - The interface ships in English only; the four half-translated catalogs and the language settings are gone.
-
-            Fixed:
-            - Tab accepts the open completion instead of silently indenting.
-            - Bookmarks moved to Alt+F2 / Alt+Shift+F2; the overloaded F2 and Ctrl+T bindings are gone.
-            - Trim trailing whitespace edits the buffer before the save flush, so file and editor cannot disagree.
-
-            Security:
-            - The plugin runtime, which could run editor code with full bridge access, is no longer installed or executed.
-
-            Not changed:
-            - Run File still only saves, then runs. It never stops an active process.
+            FlintQode v1.7.0 — see CHANGELOG.md in this repository for the
+            full notes, fixes and security changes in this release.
 
             Installers: Linux (.deb, .AppImage, .rpm), Windows (.exe, .msi) and macOS (.dmg).
-            See CHANGELOG.md for the full release notes.
+            Verify every download against the SHA-256 checksum published with the release.
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}

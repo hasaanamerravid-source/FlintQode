@@ -116,11 +116,13 @@ fn emit_exit_once(app: &AppHandle, session_id: &str, exited: &AtomicBool, code: 
 fn shell_command() -> (String, Vec<String>, String) {
     #[cfg(windows)]
     {
-        if let Some(program) = find_executable("powershell").or_else(|| find_executable("pwsh")) {
+        // PowerShell 7 is preferred when installed; Windows PowerShell 5 is
+        // the fallback rather than the default.
+        if let Some(program) = find_executable("pwsh").or_else(|| find_executable("powershell")) {
             return (
                 program.to_string_lossy().into_owned(),
                 vec!["-NoLogo".to_string(), "-NoProfile".to_string()],
-                "powershell".to_string(),
+                "pwsh".to_string(),
             );
         }
         (
@@ -390,21 +392,27 @@ pub async fn terminal_write(
     state: State<'_, TerminalState>,
     request: TerminalWriteRequest,
 ) -> Result<bool, String> {
-    {
+    let writer = {
         let sessions = state.sessions.lock().await;
         let Some(session) = sessions.get(&request.session_id) else {
             return Ok(false);
         };
-        let mut writer = session
-            .writer
-            .lock()
-            .map_err(|_| "Terminal is busy".to_string())?;
+        Arc::clone(&session.writer)
+    };
+    let text = request.text;
+    let session_id = request.session_id;
+    // A large paste must not block the async runtime on the PTY write. The
+    // writer is a blocking handle owned by a std mutex.
+    tokio::task::spawn_blocking(move || -> Result<(), String> {
+        let mut writer = writer.lock().map_err(|_| "Terminal is busy".to_string())?;
         writer
-            .write_all(request.text.as_bytes())
+            .write_all(text.as_bytes())
             .and_then(|_| writer.flush())
-            .map_err(|error| error.to_string())?;
-    }
-    *state.active.lock().await = request.session_id;
+            .map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|error| error.to_string())??;
+    *state.active.lock().await = session_id;
     Ok(true)
 }
 
@@ -451,14 +459,33 @@ pub async fn terminal_resize(
     Ok(true)
 }
 
-/// Ask the shell to exit, then make sure its child process is gone.
+/// Ask the shell to exit, then make sure its whole process tree is gone.
 fn terminate_session(session: &Session) {
     if let Ok(mut writer) = session.writer.lock() {
         let _ = writer.write_all(b"exit\r\n");
         let _ = writer.flush();
     }
     if let Ok(mut child) = session.child.lock() {
+        // portable-pty starts the shell as a session/process-group leader on
+        // POSIX. Killing only the shell leaves its jobs (a running build, a
+        // dev server) orphaned, so signal the whole group.
+        if let Some(pid) = child.process_id() {
+            #[cfg(unix)]
+            {
+                // SAFETY: the pid is the child we spawned and its own group.
+                let _ = unsafe { libc::kill(-(pid as i32), libc::SIGKILL) };
+            }
+            #[cfg(windows)]
+            {
+                let mut command = std::process::Command::new("taskkill");
+                command.args(["/PID", &pid.to_string(), "/T", "/F"]);
+                use std::os::windows::process::CommandExt;
+                command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+                let _ = command.status();
+            }
+        }
         let _ = child.kill();
+        let _ = child.wait();
     }
 }
 

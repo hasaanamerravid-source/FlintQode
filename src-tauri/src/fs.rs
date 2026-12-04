@@ -14,7 +14,7 @@ use std::time::UNIX_EPOCH;
 
 use encoding_rs::Encoding;
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
 const MAX_EDIT_BYTES: u64 = 24 * 1024 * 1024;
@@ -798,12 +798,31 @@ fn fs_rename_blocking(from: &str, to: &str) -> Result<(), String> {
     match fs::rename(&from, &to) {
         Ok(()) => Ok(()),
         // A move across filesystems needs a copy and a delete.
-        Err(error) if error.kind() == std::io::ErrorKind::CrossesDevices => {
+        Err(error) if cross_device(&error) => {
             fs::copy(&from, &to).map_err(|error| error.to_string())?;
             fs::remove_file(&from).map_err(|error| error.to_string())?;
             Ok(())
         }
         Err(error) => Err(error.to_string()),
+    }
+}
+
+/// `ErrorKind::CrossesDevices` is newer than the crate's MSRV, so check the
+/// raw OS error instead.
+fn cross_device(error: &std::io::Error) -> bool {
+    #[cfg(unix)]
+    {
+        error.raw_os_error() == Some(libc::EXDEV)
+    }
+    #[cfg(windows)]
+    {
+        // ERROR_NOT_SAME_DEVICE
+        error.raw_os_error() == Some(17)
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let _ = error;
+        false
     }
 }
 
@@ -1000,13 +1019,6 @@ pub async fn fs_replace_in_files(
     tauri::async_runtime::spawn_blocking(move || crate::search::replace_in_files(&request))
         .await
         .unwrap_or_else(|_| crate::search::ReplaceResult::default())
-}
-
-/// A tiny helper for the commands that take a path and only need the text of
-/// a settings-like file.
-pub fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Option<T> {
-    let text = fs::read_to_string(path).ok()?;
-    serde_json::from_str(&text).ok()
 }
 
 #[cfg(test)]

@@ -50,7 +50,25 @@ const RELEASE_PATH_PREFIX: &str = "/hasaanamerravid-source/FlintQode/releases/do
 /** Accept only the update file name inside the app's temp folder. */
 fn safe_update_dest(dest: &str) -> bool {
     let path = Path::new(dest);
-    if !path.is_absolute() || !path.starts_with(std::env::temp_dir()) {
+    if !path.is_absolute() {
+        return false;
+    }
+    // The parent must be the real temp folder, not a folder whose name merely
+    // starts with it and not a nested directory.
+    let expected =
+        std::fs::canonicalize(std::env::temp_dir()).unwrap_or_else(|_| std::env::temp_dir());
+    let Some(parent) = path.parent() else {
+        return false;
+    };
+    let parent = std::fs::canonicalize(parent).unwrap_or_else(|_| parent.to_path_buf());
+    if parent != expected {
+        return false;
+    }
+    // Never follow a symlink planted in the shared temp folder.
+    if std::fs::symlink_metadata(path)
+        .map(|metadata| metadata.file_type().is_symlink())
+        .unwrap_or(false)
+    {
         return false;
     }
     let Some(name) = path.file_name().and_then(|value| value.to_str()) else {
@@ -136,16 +154,30 @@ fn run(program: &str, args: &[&str]) -> Result<String, CommandFailure> {
 
 /// Compare two dotted versions without pulling in a semver dependency.
 /// Missing components count as zero; a prefix like `v` is ignored.
+fn parse_version(version: &str) -> Option<Vec<u64>> {
+    let value = version.trim().trim_start_matches('v');
+    if value.is_empty() {
+        return Some(Vec::new());
+    }
+    // A prerelease or build tag is not offered as a stable update, and a
+    // nonsense tag must never compare as newer.
+    if value.contains('-') || value.contains('+') {
+        return None;
+    }
+    let mut parts = Vec::new();
+    for part in value.split('.') {
+        if part.is_empty() || !part.bytes().all(|byte| byte.is_ascii_digit()) {
+            return None;
+        }
+        parts.push(part.parse().ok()?);
+    }
+    Some(parts)
+}
+
 fn is_newer(latest: &str, current: &str) -> bool {
-    let numbers = |version: &str| -> Vec<u64> {
-        version
-            .trim_start_matches('v')
-            .split('.')
-            .map(|part| part.parse().unwrap_or(0))
-            .collect()
+    let (Some(latest), Some(current)) = (parse_version(latest), parse_version(current)) else {
+        return false;
     };
-    let latest = numbers(latest);
-    let current = numbers(current);
     for index in 0..latest.len().max(current.len()) {
         let left = *latest.get(index).unwrap_or(&0);
         let right = *current.get(index).unwrap_or(&0);
@@ -332,6 +364,10 @@ fn download_update_blocking(url: &str, dest: &str, expected: &str) -> Result<Str
                         "10",
                         "--max-time",
                         "600",
+                        // A release package is a few hundred MB at most. A
+                        // hijacked/manipulated endpoint cannot fill the disk.
+                        "--max-filesize",
+                        "536870912",
                         "-o",
                         partial.as_str(),
                         url,
@@ -369,6 +405,12 @@ fn install_update_blocking(path: &str, expected: &str) -> Result<String, String>
 
 #[tauri::command]
 pub async fn app_check_update(current_version: String) -> Result<Option<UpdateInfo>, String> {
+    // The in-app installer drives dpkg, so the feature is limited to the Linux
+    // package. Other builds link to the download page instead of failing with
+    // a confusing pkexec error.
+    if !cfg!(target_os = "linux") {
+        return Err("In-app updates are only available in the Linux .deb build.".to_string());
+    }
     tauri::async_runtime::spawn_blocking(move || check_update_blocking(&current_version))
         .await
         .map_err(|error| format!("update check failed: {error}"))?
@@ -393,6 +435,9 @@ pub async fn app_download_update(
 
 #[tauri::command]
 pub async fn app_install_update(path: String, sha256: String) -> Result<String, String> {
+    if !cfg!(target_os = "linux") {
+        return Err("In-app updates are only available in the Linux .deb build.".to_string());
+    }
     if !safe_update_dest(&path) {
         return Err(
             "only a downloaded update in the app's temp folder can be installed".to_string(),
@@ -448,6 +493,25 @@ mod tests {
     fn a_bad_tag_is_not_newer() {
         assert!(!is_newer("nightly", "1.4.7"));
         assert!(!is_newer("", "1.4.7"));
+        // A prerelease is not silently treated as a stable release, and an
+        // arbitrary suffix must not compare as a valid version.
+        assert!(!is_newer("1.8.0-beta.1", "1.7.0"));
+        assert!(!is_newer("1.8.0+build5", "1.7.0"));
+        assert!(!is_newer("1.8.x", "1.7.0"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_symlink_in_the_temp_folder_is_not_a_valid_destination() {
+        let target = temp_file();
+        std::fs::write(&target, b"not an update").unwrap();
+        let link =
+            std::env::temp_dir().join(format!("flintqode-update-link-{}.deb", std::process::id()));
+        let _ = std::fs::remove_file(&link);
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+        assert!(!safe_update_dest(link.to_str().unwrap()));
+        let _ = std::fs::remove_file(&link);
+        let _ = std::fs::remove_file(&target);
     }
 
     #[test]

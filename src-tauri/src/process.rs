@@ -139,14 +139,17 @@ pub async fn stop_process_tree(child: &mut Child, terminate_signal: i32) {
     let _ = child.kill().await;
 }
 
-/// Interrupt a running child process group (POSIX only).
-#[cfg(unix)]
-pub async fn interrupt_process_tree(child: &mut Child, signal: i32) -> bool {
-    send_group_signal(child, signal).await
-}
-
-/// Stop a child process without a graceful phase (portable fallback).
-#[cfg(not(unix))]
+/// Stop a child and every process it started (Windows has no process groups,
+/// so `taskkill /T` walks the tree).
+#[cfg(windows)]
 pub async fn stop_process_tree(child: &mut Child, _terminate_signal: i32) {
+    if let Some(pid) = child.id() {
+        let mut command = std::process::Command::new("taskkill");
+        command.args(["/PID", &pid.to_string(), "/T", "/F"]);
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        let _ = command.status();
+    }
     let _ = child.kill().await;
+    let _ = child.wait().await;
 }

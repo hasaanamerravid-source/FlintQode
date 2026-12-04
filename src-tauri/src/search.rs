@@ -486,6 +486,16 @@ pub fn replace_in_files(request: &SearchRequest) -> ReplaceResult {
     }
 }
 
+/// Expose the folder scan to the command palette's quick switcher (currently
+/// the renderer uses `fs.listRecursive`, this keeps the helper available).
+#[allow(dead_code)]
+pub fn is_hidden(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .map(|name| name.starts_with('.'))
+        .unwrap_or(false)
+}
+
 #[cfg(test)]
 mod tests {
     use super::{line_at, line_starts, position_of, Glob};
@@ -509,14 +519,4 @@ mod tests {
         assert_eq!(position_of(text, &starts, 12), (3, 5));
         assert_eq!(line_at(text, &starts, 5), "two");
     }
-}
-
-/// Expose the folder scan to the command palette's quick switcher (currently
-/// the renderer uses `fs.listRecursive`, this keeps the helper available).
-#[allow(dead_code)]
-pub fn is_hidden(path: &Path) -> bool {
-    path.file_name()
-        .and_then(|name| name.to_str())
-        .map(|name| name.starts_with('.'))
-        .unwrap_or(false)
 }

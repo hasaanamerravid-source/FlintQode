@@ -19,14 +19,13 @@ issues:
 icon: src-tauri/icons/icon.png
 
 grade: stable
-confinement: strict
+# Code editors need the host toolchain: language servers, git and the
+# terminal are installed outside the snap. Strict confinement hides them and
+# makes the package unable to do what its description promises.
+confinement: classic
 
 architectures:
   - build-on: amd64
-
-layout:
-  /usr/lib/$SNAPCRAFT_ARCH_TRIPLET/webkit2gtk-4.1:
-    bind: $SNAP/usr/lib/$SNAPCRAFT_ARCH_TRIPLET/webkit2gtk-4.1
 
 apps:
   flintqode:

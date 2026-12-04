@@ -20,6 +20,9 @@ export function TitleBar(): JSX.Element {
   const showHamburger = createMemo(() => settings().mainMenuStyle !== 'native')
   const [menuOpen, setMenuOpen] = createSignal(false)
   const t = useT()
+  // macOS draws its own traffic lights; the custom Windows/Linux controls are
+  // hidden and the bar leaves room for them.
+  const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent)
   let listRef: HTMLDivElement | undefined
 
   /** Show a tab and give it the keyboard focus. */
@@ -57,7 +60,7 @@ export function TitleBar(): JSX.Element {
   }
 
   return (
-    <header class="titlebar">
+    <header class={['titlebar', { macos: isMac }]}>
       <Show when={showHamburger()}>
         <button
           class="main-menu-button"
@@ -160,49 +163,52 @@ export function TitleBar(): JSX.Element {
         </button>
       </div>
 
-      {/* The window frame is drawn by the app, so the controls are ours. */}
-      <div class="window-controls">
-        <button
-          class="window-control"
-          title={t('a11y.minimize')}
-          aria-label={t('a11y.minimize')}
-          onClick={() => window.api.win.minimize()}
-        >
-          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-            <path d="M0 5h10" stroke="currentColor" stroke-width="1" />
-          </svg>
-        </button>
-        <button
-          class="window-control"
-          title={maximized() ? t('a11y.restore') : t('a11y.maximize')}
-          aria-label={maximized() ? t('a11y.restore') : t('a11y.maximize')}
-          onClick={() => window.api.win.toggleMaximize()}
-        >
-          <Show
-            when={maximized()}
-            fallback={
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
-                <rect x="0.5" y="0.5" width="9" height="9" stroke="currentColor" stroke-width="1" />
-              </svg>
-            }
+      {/* Windows and Linux draw their own frame; macOS shows native traffic
+          lights instead. */}
+      <Show when={!isMac}>
+        <div class="window-controls">
+          <button
+            class="window-control"
+            title={t('a11y.minimize')}
+            aria-label={t('a11y.minimize')}
+            onClick={() => window.api.win.minimize()}
           >
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
-              <rect x="0.5" y="2.5" width="7" height="7" stroke="currentColor" stroke-width="1" />
-              <path d="M3 2.5V0.5h7v7H7.5" stroke="currentColor" stroke-width="1" />
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+              <path d="M0 5h10" stroke="currentColor" stroke-width="1" />
             </svg>
-          </Show>
-        </button>
-        <button
-          class="window-control close"
-          title={t('a11y.closeWindow')}
-          aria-label={t('a11y.closeWindow')}
-          onClick={() => window.api.win.close()}
-        >
-          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-            <path d="M0 0l10 10M10 0L0 10" stroke="currentColor" stroke-width="1" />
-          </svg>
-        </button>
-      </div>
+          </button>
+          <button
+            class="window-control"
+            title={maximized() ? t('a11y.restore') : t('a11y.maximize')}
+            aria-label={maximized() ? t('a11y.restore') : t('a11y.maximize')}
+            onClick={() => window.api.win.toggleMaximize()}
+          >
+            <Show
+              when={maximized()}
+              fallback={
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+                  <rect x="0.5" y="0.5" width="9" height="9" stroke="currentColor" stroke-width="1" />
+                </svg>
+              }
+            >
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+                <rect x="0.5" y="2.5" width="7" height="7" stroke="currentColor" stroke-width="1" />
+                <path d="M3 2.5V0.5h7v7H7.5" stroke="currentColor" stroke-width="1" />
+              </svg>
+            </Show>
+          </button>
+          <button
+            class="window-control close"
+            title={t('a11y.closeWindow')}
+            aria-label={t('a11y.closeWindow')}
+            onClick={() => window.api.win.close()}
+          >
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+              <path d="M0 0l10 10M10 0L0 10" stroke="currentColor" stroke-width="1" />
+            </svg>
+          </button>
+        </div>
+      </Show>
 
       <Show when={menuOpen()}>
         <Portal mount={document.body}>
