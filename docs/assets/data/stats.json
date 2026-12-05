@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-04T14:52:08.091Z",
+  "updatedAt": "2026-12-05T15:39:13.358Z",
   "repository": "hasaanamerravid-source/FlintQode",
   "trafficUpdated": true,
   "trafficError": null,
@@ -8,11 +8,6 @@
       "count": 176,
       "uniques": 10,
       "days": [
-        {
-          "date": "2026-11-20",
-          "count": 3,
-          "uniques": 1
-        },
         {
           "date": "2026-11-21",
           "count": 28,
@@ -77,18 +72,18 @@
           "date": "2026-12-03",
           "count": 0,
           "uniques": 0
+        },
+        {
+          "date": "2026-12-04",
+          "count": 3,
+          "uniques": 1
         }
       ]
     },
     "clones": {
-      "count": 4048,
-      "uniques": 650,
+      "count": 4107,
+      "uniques": 643,
       "days": [
-        {
-          "date": "2026-11-20",
-          "count": 63,
-          "uniques": 32
-        },
         {
           "date": "2026-11-21",
           "count": 89,
@@ -153,28 +148,33 @@
           "date": "2026-12-03",
           "count": 358,
           "uniques": 21
+        },
+        {
+          "date": "2026-12-04",
+          "count": 122,
+          "uniques": 34
         }
       ]
     }
   },
   "downloads": {
-    "total": 325,
+    "total": 327,
     "releases": [
       {
         "tag": "v1.7.0",
         "date": "2026-12-03T14:58:06Z",
-        "total": 22,
+        "total": 24,
         "assets": [
+          {
+            "name": "FlintQode_1.7.0_aarch64.dmg",
+            "downloads": 5
+          },
           {
             "name": "FlintQode_1.7.0_amd64.deb",
             "downloads": 4
           },
           {
             "name": "FlintQode-1.7.0-1.x86_64.rpm",
-            "downloads": 3
-          },
-          {
-            "name": "FlintQode_1.7.0_aarch64.dmg",
             "downloads": 3
           },
           {
@@ -813,18 +813,18 @@
     "latest": {
       "tag": "v1.7.0",
       "date": "2026-12-03T14:58:06Z",
-      "total": 22,
+      "total": 24,
       "assets": [
+        {
+          "name": "FlintQode_1.7.0_aarch64.dmg",
+          "downloads": 5
+        },
         {
           "name": "FlintQode_1.7.0_amd64.deb",
           "downloads": 4
         },
         {
           "name": "FlintQode-1.7.0-1.x86_64.rpm",
-          "downloads": 3
-        },
-        {
-          "name": "FlintQode_1.7.0_aarch64.dmg",
           "downloads": 3
         },
         {
