@@ -1,23 +1,13 @@
 {
-  "updatedAt": "2026-12-11T23:31:43.186Z",
+  "updatedAt": "2026-12-12T22:12:59.725Z",
   "repository": "hasaanamerravid-source/FlintQode",
   "trafficUpdated": true,
   "trafficError": null,
   "traffic": {
     "views": {
-      "count": 65,
-      "uniques": 6,
+      "count": 54,
+      "uniques": 4,
       "days": [
-        {
-          "date": "2026-11-26",
-          "count": 1,
-          "uniques": 1
-        },
-        {
-          "date": "2026-11-27",
-          "count": 10,
-          "uniques": 2
-        },
         {
           "date": "2026-11-28",
           "count": 8,
@@ -77,23 +67,23 @@
           "date": "2026-12-09",
           "count": 0,
           "uniques": 0
+        },
+        {
+          "date": "2026-12-10",
+          "count": 0,
+          "uniques": 0
+        },
+        {
+          "date": "2026-12-11",
+          "count": 0,
+          "uniques": 0
         }
       ]
     },
     "clones": {
-      "count": 2417,
-      "uniques": 423,
+      "count": 1795,
+      "uniques": 287,
       "days": [
-        {
-          "date": "2026-11-26",
-          "count": 392,
-          "uniques": 131
-        },
-        {
-          "date": "2026-11-27",
-          "count": 274,
-          "uniques": 65
-        },
         {
           "date": "2026-11-28",
           "count": 155,
@@ -153,6 +143,16 @@
           "date": "2026-12-09",
           "count": 28,
           "uniques": 14
+        },
+        {
+          "date": "2026-12-10",
+          "count": 10,
+          "uniques": 6
+        },
+        {
+          "date": "2026-12-11",
+          "count": 34,
+          "uniques": 16
         }
       ]
     }
