@@ -438,13 +438,6 @@ export function SettingsDialog(): JSX.Element {
                 {Math.round((settings().uiScale ?? 1) * 100)}%
               </span>
             </Row>
-            <Row label={t('settings.minimalToolbar')} hint={t('settings.minimalToolbarHint')}>
-              <input
-                type="checkbox"
-                checked={settings().minimalToolbar}
-                onChange={(e) => patch({ minimalToolbar: e.currentTarget.checked })}
-              />
-            </Row>
             <Row label={t('settings.powerSave')} hint={t('settings.powerSaveHint')}>
               <input
                 type="checkbox"

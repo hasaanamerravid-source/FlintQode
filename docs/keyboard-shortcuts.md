@@ -37,7 +37,7 @@ written. The named keys are the ones the browser reports (`ArrowUp`, `F12`, `` `
 | --- | --- | --- |
 | The keymap of the application | `src/renderer/src/App.tsx` | One `keydown` listener on `window`. It closes the palette, switches the tabs, runs the user/project bindings and then the default `shortcut` of every command. |
 | The keymap of the editor | `src/renderer/src/components/editor/CodeEditor.tsx` | CodeMirror installs `closeBracketsKeymap`, `defaultKeymap`, `searchKeymap`, `historyKeymap`, `foldKeymap`, `completionKeymap`, `lintKeymap`, `indentWithTab` and `standardKeymap`. They work while the editor has the focus. |
-| The terminal panel | `src/renderer/src/components/panels/TerminalPanel.tsx` | Enter, Escape and the arrow keys, while the command input has the focus. |
+| The terminal panel | `src/renderer/src/workbench/TerminalView.tsx` | Every key goes to the shell through the PTY, like in a normal terminal. |
 
 A key is handled exactly once:
 
@@ -76,7 +76,7 @@ These are the `shortcut` values in `builtinCommands.ts`. Every one of them can b
 | `Alt+Shift+Up` | `edit.moveLineUp` | Move the current line up |
 | `Alt+Shift+Down` | `edit.moveLineDown` | Move the current line down |
 | `Ctrl+Shift+C` | `edit.copyLine` | Copy the current line |
-| `F5` | `edit.insertDateTime` | Insert the date and the time |
+| `Ctrl+Alt+D` | `edit.insertDateTime` | Insert the date and the time |
 | `Ctrl+Shift+L` | `edit.selectAllOccurrences` | Select every occurrence of the selection |
 | `Ctrl+F` | `search.find` | Find in the current document |
 | `Ctrl+H` | `search.replace` | Replace in the current document |
@@ -85,8 +85,8 @@ These are the `shortcut` values in `builtinCommands.ts`. Every one of them can b
 | `Ctrl+Shift+F` | `search.findInFiles` | Search the whole project |
 | `Ctrl+B` | `search.matchBracket` | Jump to the matching bracket |
 | `Ctrl+F2` | `edit.toggleBookmark` | Toggle a bookmark on the line |
-| `F2` | `edit.nextBookmark` | Next bookmark |
-| `Shift+F2` | `edit.prevBookmark` | Previous bookmark |
+| `Alt+F2` | `edit.nextBookmark` | Next bookmark |
+| `Alt+Shift+F2` | `edit.prevBookmark` | Previous bookmark |
 | `Ctrl+Shift+E` | `view.toggleSidebar` | Show or hide the sidebar |
 | `F11` | `view.fullscreen` | Toggle full screen |
 | `Ctrl++` | `view.zoomIn` | Zoom in |

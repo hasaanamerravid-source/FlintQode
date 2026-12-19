@@ -348,23 +348,20 @@ so a UTF-16 file stays UTF-16.
 
 ### The terminal
 
-The integrated terminal is a *piped* shell, not a pty. `src-tauri/src/terminal.rs` documents the
-consequences, and they are visible in the code:
+The integrated terminal is a real pseudo-terminal (`portable-pty`, one PTY per session).
+`src-tauri/src/terminal.rs` moves raw bytes between the PTY and the webview; xterm.js in the
+panel understands the ANSI stream, so colours, prompts and full-screen programs work:
 
-* **No size.** `terminal_resize` is a no-op, so the shell does not know how big the window is and
-  full-screen programs (`vim`, `less`, `top`) cannot work.
-* **No real Ctrl+C.** A byte `0x03` cannot travel over a pipe. On Unix the interrupt sends
-  `SIGINT` to the process group of the shell; on Windows it writes `0x03` and a newline.
-* **The escape sequences are removed.** `clean_text` strips the ANSI sequences and the control
-  characters, so the panel shows plain text only.
-* **stdin belongs to the program.** A command that reads from stdin (`cat` without a file) takes
-  the input away from the user.
+* **Real size.** `terminal_resize` changes the PTY window, and the panel sends xterm's fitted
+  columns and rows after every fit.
+* **Real Ctrl+C.** `terminal_interrupt` writes `0x03` into the PTY.
+* **Raw output.** The native side neither strips escape sequences nor fabricates echo.
+* **stdin is the PTY's.** Programs that read stdin get the terminal input, like in a normal shell.
 
-The shell is chosen by the platform: PowerShell (`-NoLogo -NoProfile -NonInteractive -Command -`)
-on Windows, `cmd.exe` as the fallback, `bash` (or `/bin/sh`) elsewhere. The command is followed
-by a marker (`__FLINTQODE_DONE_<pid>_<n>__`) that the shell prints when it is done; the marker
-line is removed from the output and an empty stdout line tells the renderer that the shell is
-ready again. The panel keeps the last 2000 lines and the last 100 commands of the history.
+The shell is chosen by the platform: `$SHELL` on Unix when it exists, otherwise `bash`
+(`--norc --noprofile`), otherwise `/bin/sh`; PowerShell 7 (`pwsh`) or Windows PowerShell on
+Windows (`-NoLogo -NoProfile`), with `cmd.exe /Q` as the fallback. Sessions keep running when the
+panel is hidden (unless `closeOnPanelHide` is set), and closing a session kills its process group.
 
 ### The run panel
 

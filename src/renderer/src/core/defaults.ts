@@ -45,7 +45,8 @@ export function mergeDiagnostics(stored: DiagnosticSettings | undefined): Diagno
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   editorBackground: 'app',
-  iconTheme: 'seti',
+  // The quiet world shows file names, not a rainbow of file-type icons.
+  iconTheme: 'none',
   toolchain: {},
   lspServers: {},
   projectFolder: null,
@@ -55,7 +56,6 @@ export const DEFAULT_SETTINGS: Settings = {
   powerSave: false,
   closeOnPanelHide: false,
   uiScale: 1,
-  minimalToolbar: false,
   profile: 'coding',
   mainMenuStyle: 'hamburger',
   syntaxTheme: 'intellij-light',

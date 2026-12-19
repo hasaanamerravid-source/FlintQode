@@ -42,6 +42,8 @@ interface TerminalStore {
   /** Close the active session and open a new one in the same directory. */
   restart: (id?: string) => Promise<TerminalSession | undefined>
   write: (id: string, text: string) => Promise<void>
+  /** Tell the PTY its new size after xterm has fitted the panel. */
+  resize: (id: string, cols: number, rows: number) => Promise<void>
   interrupt: (id: string) => Promise<void>
   stop: (id: string) => Promise<void>
   clear: (id: string) => void
@@ -233,6 +235,16 @@ export const useTerminalStore = create<TerminalStore>((set, get) => ({
       await window.api.terminal.write(id, text)
     } catch (error) {
       fail(error instanceof Error ? error.message : String(error))
+    }
+  },
+
+  resize: async (id, cols, rows) => {
+    // A zero-sized panel would make the shell believe it has no room at all.
+    if (cols < 2 || rows < 1) return
+    try {
+      await window.api.terminal.resize(id, cols, rows)
+    } catch {
+      /* the session may have exited between the fit and the call */
     }
   },
 

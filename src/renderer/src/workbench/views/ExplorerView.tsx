@@ -79,10 +79,6 @@ function TreeNode(props: NodeProps): JSX.Element {
               props.open(props.entry.path)
             }
           }}
-          onContextMenu={(event) => {
-            event.preventDefault()
-            if (!props.entry.isDir) void window.api.fs.showInFolder(props.entry.path)
-          }}
         >
           <span class="explorer-arrow">{props.entry.isDir ? (isOpen() ? '▾' : '▸') : ''}</span>
           <FileIcon name={props.entry.name} isDirectory={props.entry.isDir} theme={props.iconTheme()} />
@@ -123,6 +119,10 @@ function TreeNode(props: NodeProps): JSX.Element {
 export function ExplorerView(): JSX.Element {
   const root = createMemo(() => useAppStore().workspaceRoot)
   const roots = createMemo(() => useAppStore().workspaceRoots)
+  // With no folder open the sidebar is still the place to pick up where the
+  // last session stopped, instead of showing an empty tree.
+  const recentFiles = createMemo(() => useAppStore().settings.recentFiles ?? [])
+  const recentWorkspaces = createMemo(() => useAppStore().settings.recentWorkspaces ?? [])
   const [entries, setEntries] = createSignal<DirEntry[]>([])
   const [children, setChildren] = createSignal<Record<string, DirEntry[]>>({})
   const [expanded, setExpanded] = createSignal<Set<string>>(new Set())
@@ -196,31 +196,35 @@ export function ExplorerView(): JSX.Element {
         <span class="panel-title" title={root() ?? undefined}>
           {root() ? root()?.split(/[\\/]/).pop() : t('panel.filesExplorer')}
         </span>
-        <span class="bar-actions">
-          <button class="icon-btn" title={t('panel.filesChangeFolder')} onClick={() => void chooseFolder(false)}>
-            ⤓
-          </button>
-          <button class="icon-btn" title={t('panel.filesAddFolder')} onClick={() => void chooseFolder(true)}>
-            +
-          </button>
-          <button
-            class="icon-btn"
-            title={t('panel.filesRefresh')}
-            onClick={() => {
-              const current = root()
-              if (current) reload(current, 'root')
-            }}
-          >
-            ⟳
-          </button>
-        </span>
+        <Show when={root()}>
+          <span class="bar-actions">
+            <button class="icon-btn" title={t('panel.filesChangeFolder')} onClick={() => void chooseFolder(false)}>
+              ⤓
+            </button>
+            <button class="icon-btn" title={t('panel.filesAddFolder')} onClick={() => void chooseFolder(true)}>
+              +
+            </button>
+            <button
+              class="icon-btn"
+              title={t('panel.filesRefresh')}
+              onClick={() => {
+                const current = root()
+                if (current) reload(current, 'root')
+              }}
+            >
+              ⟳
+            </button>
+          </span>
+        </Show>
       </div>
-      <input
-        class="panel-input explorer-filter"
-        placeholder={t('panel.filesFilter')}
-        value={filter()}
-        onInput={(event) => setFilter(event.currentTarget.value)}
-      />
+      <Show when={root()}>
+        <input
+          class="panel-input explorer-filter"
+          placeholder={t('panel.filesFilter')}
+          value={filter()}
+          onInput={(event) => setFilter(event.currentTarget.value)}
+        />
+      </Show>
       <Show when={extraRoots().length > 0}>
         <div class="explorer-roots">
           <For each={extraRoots()}>
@@ -239,11 +243,30 @@ export function ExplorerView(): JSX.Element {
         <Show
           when={root()}
           fallback={
-            <div class="empty-state">
-              {t('panel.filesNoFolder')}
-              <button class="panel-button" onClick={() => void chooseFolder(false)}>
+            <div class="explorer-idle">
+              <button class="explorer-idle-open" onClick={() => void chooseFolder(false)}>
                 {t('panel.filesOpenFolder')}
               </button>
+              <Show when={recentFiles().length > 0}>
+                <div class="explorer-idle-title">{t('welcome.recentFiles')}</div>
+                <For each={recentFiles().slice(0, 8)}>
+                  {(path) => (
+                    <button class="explorer-row" title={path} onClick={() => void actions.openPath(path)}>
+                      <span class="explorer-name">{path.split(/[\\/]/).pop()}</span>
+                    </button>
+                  )}
+                </For>
+              </Show>
+              <Show when={recentWorkspaces().length > 0}>
+                <div class="explorer-idle-title">{t('palette.recentWorkspace')}</div>
+                <For each={recentWorkspaces().slice(0, 6)}>
+                  {(path) => (
+                    <button class="explorer-row" title={path} onClick={() => actions.setWorkspaceRoot(path)}>
+                      <span class="explorer-name">{path.split(/[\\/]/).pop()}</span>
+                    </button>
+                  )}
+                </For>
+              </Show>
             </div>
           }
         >

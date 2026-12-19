@@ -124,45 +124,6 @@ export function TitleBar(): JSX.Element {
 
       <div class="titlebar-drag" data-tauri-drag-region />
 
-      {/* Only the actions that are not already one click away in a panel, the
-          menu or the palette live here. `minimalToolbar` removes even these. */}
-      <div class="titlebar-actions">
-        <Show when={!settings().minimalToolbar}>
-          <button
-            class="icon-btn"
-            title={t('title.openFile')}
-            aria-label={t('title.openFile')}
-            onClick={() => void runCommand('file.open')}
-          >
-            <Icon name="open" />
-          </button>
-          <button
-            class="icon-btn"
-            title={t('title.save')}
-            aria-label={t('title.save')}
-            onClick={() => void runCommand('file.save')}
-          >
-            <Icon name="save" />
-          </button>
-        </Show>
-        <button
-          class="icon-btn"
-          title={t('title.commandPalette')}
-          aria-label={t('title.commandPalette')}
-          onClick={() => void runCommand('view.commandPalette')}
-        >
-          <Icon name="command" />
-        </button>
-        <button
-          class="icon-btn"
-          title={t('title.settings')}
-          aria-label={t('title.settings')}
-          onClick={() => useAppStore.getState().setDialog('settings', true)}
-        >
-          <Icon name="settings" />
-        </button>
-      </div>
-
       {/* Windows and Linux draw their own frame; macOS shows native traffic
           lights instead. */}
       <Show when={!isMac}>

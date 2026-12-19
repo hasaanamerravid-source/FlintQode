@@ -746,6 +746,16 @@ pub async fn fs_remove(path: String) -> Result<(), String> {
 }
 
 fn fs_remove_blocking(path: &str) -> Result<(), String> {
+    // Remove exactly what the user pointed at. Canonicalizing first would
+    // follow a symlink and delete the tree it points to instead of the link.
+    let link = std::fs::symlink_metadata(path).map_err(|error| error.to_string())?;
+    if link.file_type().is_symlink() {
+        return match fs::remove_file(path) {
+            Ok(()) => Ok(()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(error.to_string()),
+        };
+    }
     let resolved = canonical_existing(path);
     let target = Path::new(&resolved);
     // Refuse drive roots, the user's home and the current directory. A typo in
@@ -789,16 +799,26 @@ pub async fn fs_rename(from: String, to: String) -> Result<(), String> {
 }
 
 fn fs_rename_blocking(from: &str, to: &str) -> Result<(), String> {
+    // A symlink is moved as a link. Canonicalizing it would move the target.
+    let is_link = std::fs::symlink_metadata(from)
+        .map(|metadata| metadata.file_type().is_symlink())
+        .unwrap_or(false);
     // Canonical paths keep watcher keys and the renderer's tab paths in sync.
-    let from = canonical_existing(from);
+    let from = if is_link { from.to_string() } else { canonical_existing(from) };
     let to = canonical_target(to);
-    if Path::new(&to).exists() {
+    // `exists()` follows links, so a dangling symlink at the destination would
+    // be silently replaced. Check the entry itself.
+    if std::fs::symlink_metadata(&to).is_ok() {
         return Err(format!("{to} already exists"));
     }
     match fs::rename(&from, &to) {
         Ok(()) => Ok(()),
         // A move across filesystems needs a copy and a delete.
         Err(error) if cross_device(&error) => {
+            if is_link {
+                // Copying would copy the target's contents, not the link.
+                return Err("Cannot move a symbolic link across filesystems".to_string());
+            }
             fs::copy(&from, &to).map_err(|error| error.to_string())?;
             fs::remove_file(&from).map_err(|error| error.to_string())?;
             Ok(())

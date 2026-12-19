@@ -517,8 +517,6 @@ export const en = {
   'settings.saveOnBlurHint': 'Off by default: saves the active file when you switch away from the window.',
   'settings.uiScale': 'Interface scale',
   'settings.uiScaleHint': 'Scales the whole interface without changing the editor font size.',
-  'settings.minimalToolbar': 'Minimal toolbar',
-  'settings.minimalToolbarHint': 'Shows a reduced set of toolbar buttons.',
   'settings.keybindings': 'Keyboard shortcuts',
   'settings.keybindingsHint': 'The shortcuts live in keybindings.json in the settings folder.',
   'settings.keybindingImport': 'Import shortcuts',

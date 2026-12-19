@@ -77,6 +77,20 @@ interface SessionTerminalProps {
 function SessionTerminal(props: SessionTerminalProps): JSX.Element {
   let host!: HTMLDivElement
   let fitRef: FitAddon | null = null
+  let terminalRef: Terminal | null = null
+  let lastCols = 0
+  let lastRows = 0
+
+  // FitAddon changes the xterm grid but nothing tells the PTY. Without this,
+  // full-screen programs (vim, less, top) keep drawing for the initial 80x24.
+  const applySize = (): void => {
+    const terminal = terminalRef
+    if (!terminal) return
+    if (terminal.cols === lastCols && terminal.rows === lastRows) return
+    lastCols = terminal.cols
+    lastRows = terminal.rows
+    void useTerminalStore.getState().resize(props.sessionId, terminal.cols, terminal.rows)
+  }
 
   onSettled(() => {
     const element = host
@@ -90,6 +104,7 @@ function SessionTerminal(props: SessionTerminalProps): JSX.Element {
       allowTransparency: false,
       convertEol: false,
     })
+    terminalRef = terminal
     const fit = new FitAddon()
     fitRef = fit
     terminal.loadAddon(fit)
@@ -100,6 +115,7 @@ function SessionTerminal(props: SessionTerminalProps): JSX.Element {
       if (!props.active || element.clientWidth === 0 || element.clientHeight === 0) return
       try {
         fit.fit()
+        applySize()
       } catch {
         /* the panel is being resized */
       }
@@ -131,6 +147,7 @@ function SessionTerminal(props: SessionTerminalProps): JSX.Element {
       stopClear()
       terminal.dispose()
       fitRef = null
+      terminalRef = null
     }
   })
 
@@ -141,6 +158,7 @@ function SessionTerminal(props: SessionTerminalProps): JSX.Element {
       const frame = requestAnimationFrame(() => {
         try {
           fitRef?.fit()
+          applySize()
         } catch {
           /* not laid out yet */
         }
@@ -274,13 +292,6 @@ export function TerminalView(props: { cwd?: string }): JSX.Element {
           {active() ? `${active()?.shell} · ${active()?.cwd}` : t('panel.terminalNoShell')}
         </span>
         <span class="bar-actions">
-          <button
-            class="panel-button"
-            title={t('panel.terminalNewHere')}
-            onClick={() => void actions.create(active()?.cwd ?? props.cwd)}
-          >
-            {t('panel.terminalNewHere')}
-          </button>
           <button
             class="panel-button"
             title={t('panel.terminalStopShell')}

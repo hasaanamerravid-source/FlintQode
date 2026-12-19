@@ -5,6 +5,32 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-12-19
+
+Quiet Terminal: a new interface and a correctness pass over the native edges.
+
+### Added
+- A new interface world: monochrome surfaces with one signal colour, monospace interface type, hairline rules instead of boxes, square corners, no shadow and no motion. Light and dark themes share it.
+- Chrome restructure: a labelled tool strip replaces the icon rail, the title bar is the tab strip, and the bottom panel reads as a drawer.
+- The flint-and-spark symbol is the application mark on its own, without a background tile; every platform icon is regenerated from it.
+- `PRODUCT.md` records the product truth, and `docs/roadmap.md` records the next-release plan.
+
+### Changed
+- Muted interface text was retuned to keep the 4.5:1 contrast floor in both themes.
+- File-type icons are monochrome by default; the icon theme setting still offers the other sets.
+- One home per action: the title bar no longer repeats menu and palette actions, the terminal keeps a single new-session control, and the explorer header only shows its controls when a folder is open.
+- The explorer with no folder shows recent files and workspaces instead of an empty tree.
+- The mint accent of the retired theme migrates to the new default ember; a deliberately chosen accent is kept.
+- `docs/architecture.md` now describes the real PTY terminal, and `docs/keyboard-shortcuts.md` matches the registered shortcuts (bookmarks on `Alt+F2`, date/time on `Ctrl+Alt+D`).
+
+### Fixed
+- The terminal sends xterm's fitted size to the PTY, so full-screen programs get the right window.
+- Deleting or renaming a symbolic link acts on the link, never on the tree it points to.
+- Native panics are written to `logs/flintqode.log` before a release build aborts.
+- A corrupt settings, session or recent file is kept as `.corrupt-<stamp>` instead of being overwritten by the next save.
+- The run process tree is stopped when the application exits.
+- Rename Symbol and code actions apply the language server's text edits instead of only jumping to the first one.
+
 ## [1.7.0] - 2026-12-03
 
 ### Removed

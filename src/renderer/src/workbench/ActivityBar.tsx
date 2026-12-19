@@ -40,7 +40,8 @@ export function ActivityBar(): JSX.Element {
             aria-pressed={panel() === entry.id ? 'true' : 'false'}
             onClick={() => setPanel(entry.id)}
           >
-            <Icon name={entry.icon} size={20} />
+            <Icon name={entry.icon} size={18} />
+            <span class="rail-label">{t(entry.label)}</span>
           </button>
         )}
       </For>

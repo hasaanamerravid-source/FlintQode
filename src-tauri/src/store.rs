@@ -87,7 +87,26 @@ fn store_path(app: &AppHandle, name: &str) -> Result<PathBuf, String> {
 
 fn read_value(path: &Path) -> Option<Value> {
     let text = fs::read_to_string(path).ok()?;
-    serde_json::from_str(&text).ok()
+    match serde_json::from_str(&text) {
+        Ok(value) => Some(value),
+        Err(error) => {
+            // Keep the damaged file. Treating it as "no settings" would let the
+            // next save overwrite it and lose the user's profile for good.
+            let stamp = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|value| value.as_secs())
+                .unwrap_or(0);
+            let name = path
+                .file_name()
+                .map(|value| value.to_string_lossy().to_string())
+                .unwrap_or_else(|| "store.json".to_string());
+            let backup = path.with_file_name(format!("{name}.corrupt-{stamp}"));
+            if fs::rename(path, &backup).is_ok() {
+                eprintln!("[flintqode] {name}: {error}; moved to {}", backup.display());
+            }
+            None
+        }
+    }
 }
 
 /// A unique suffix for temporary files. Two windows (or a session save racing
@@ -259,6 +278,11 @@ pub async fn report_error(app: AppHandle, message: String) {
 }
 
 fn report_error_blocking(app: &AppHandle, message: &str) {
+    append_log(app, message);
+}
+
+/// Append one line to `logs/flintqode.log` without failing the caller.
+fn append_log(app: &AppHandle, message: &str) {
     let Ok(directory) = app_data(app) else {
         return;
     };
@@ -276,4 +300,15 @@ fn report_error_blocking(app: &AppHandle, message: &str) {
             use std::io::Write;
             writeln!(file, "[{stamp}] {message}")
         });
+}
+
+/// Record native panics in the same log. Release builds abort on panic, so
+/// without this hook a crash would leave nothing behind to diagnose.
+pub fn install_panic_hook(app: &AppHandle) {
+    let app = app.clone();
+    let default = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        append_log(&app, &format!("panic: {info}"));
+        default(info);
+    }));
 }

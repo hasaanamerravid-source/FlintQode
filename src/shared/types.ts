@@ -184,7 +184,6 @@ export interface Settings {
   /** Scale the whole interface without changing the editor font size. */
   uiScale: number
   /** Hide secondary toolbar buttons and keep only the primary actions. */
-  minimalToolbar: boolean
   /** Render without the GPU — saves ~100 MB of RAM, slower scrolling. */
   /** Which feature profile is active: plain editing, coding, or everything. */
   profile: Profile

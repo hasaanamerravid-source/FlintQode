@@ -215,6 +215,7 @@ pub fn run() {
             open_files_pending,
         ])
         .setup(|app| {
+            store::install_panic_hook(app.handle());
             let files = command_line_files();
             if !files.is_empty() {
                 let state = app.state::<OpenFiles>();
@@ -246,6 +247,9 @@ pub fn run() {
             tauri::async_runtime::block_on(lsp::stop_all(&state));
             let state = app_handle.state::<terminal::TerminalState>();
             tauri::async_runtime::block_on(terminal::stop_all(&state));
+            // A running program (and its children) must not outlive the app.
+            let state = app_handle.state::<run::RunState>();
+            tauri::async_runtime::block_on(run::stop_current(app_handle, &state));
         }
     });
 }

@@ -11,7 +11,7 @@ export function hexToRgba(hex: string, alpha: number): string {
           .join('')
       : value
   const num = Number.parseInt(full.slice(0, 6) || '000000', 16)
-  if (Number.isNaN(num)) return `rgba(137, 180, 250, ${alpha})`
+  if (Number.isNaN(num)) return `rgba(255, 122, 26, ${alpha})`
   const r = (num >> 16) & 255
   const g = (num >> 8) & 255
   const b = num & 255
@@ -38,7 +38,7 @@ export function luminance(hex: string): number {
 }
 
 export const DEFAULT_APPEARANCE: Appearance = {
-  accentColor: '#68e0c8',
+  accentColor: '#ff7a1a',
   density: 'cozy',
 }
 
@@ -49,7 +49,11 @@ export function applyAppearance(settings: Settings): void {
   // produce an invalid stylesheet.
   const stored = (settings.appearance ?? {}) as Partial<Appearance>
   const a: Appearance = { ...DEFAULT_APPEARANCE, ...stored }
-  const radius = 4
+  // The mint was the default of the retired Aurora world, not a choice. Move
+  // it to the new default so an upgrade does not keep the old palette.
+  if (a.accentColor?.toLowerCase() === '#68e0c8') a.accentColor = DEFAULT_APPEARANCE.accentColor
+  // The interface is drawn with rules, not boxes: every corner is square.
+  const radius = 0
   const accent = /^#[0-9a-f]{3,8}$/i.test(a.accentColor) ? a.accentColor : DEFAULT_APPEARANCE.accentColor
 
   root.style.setProperty('--radius', `${radius}px`)
@@ -66,7 +70,6 @@ export function applyAppearance(settings: Settings): void {
   root.style.fontSize = `${16 * uiScale}px`
   root.setAttribute('data-density', a.density ?? DEFAULT_APPEARANCE.density)
   root.setAttribute('data-power-save', powerSave ? 'on' : 'off')
-  root.setAttribute('data-minimal-toolbar', settings.minimalToolbar === true ? 'on' : 'off')
   root.setAttribute('data-syntax-theme', settings.syntaxTheme ?? 'darcula')
 }
 

@@ -106,6 +106,71 @@ export async function jumpTo(location: LspLocation): Promise<void> {
   void column
 }
 
+/** One text edit of a workspace edit. */
+interface LspTextEdit {
+  range: { start: { line: number; character: number }; end: { line: number; character: number } }
+  newText?: string
+}
+
+interface FileEdits {
+  uri: string
+  edits: LspTextEdit[]
+}
+
+/** Read the file edits out of a workspace edit, in both of its shapes. */
+export function collectEdits(raw: unknown): FileEdits[] {
+  if (!raw || typeof raw !== 'object') return []
+  const record = raw as { changes?: Record<string, LspTextEdit[]>; documentChanges?: unknown[] }
+  const files: FileEdits[] = []
+  for (const [uri, edits] of Object.entries(record.changes ?? {})) {
+    if (Array.isArray(edits) && edits.length) files.push({ uri, edits })
+  }
+  for (const entry of record.documentChanges ?? []) {
+    const item = entry as { textDocument?: { uri?: string }; edits?: LspTextEdit[] }
+    if (item.textDocument?.uri && Array.isArray(item.edits) && item.edits.length) {
+      files.push({ uri: item.textDocument.uri, edits: item.edits })
+    }
+  }
+  return files
+}
+
+/**
+ * Apply a workspace edit. Files are opened on demand, and the edits of one
+ * file are applied bottom-up so that an earlier edit never shifts a later one.
+ */
+export async function applyFileEdits(files: FileEdits[]): Promise<boolean> {
+  let applied = false
+  for (const file of files) {
+    const path = pathFromUri(file.uri)
+    if (!path || !file.edits.length) continue
+    let state = useAppStore.getState()
+    let tab = state.tabs.find((t) => t.path && samePath(t.path, path))
+    if (!tab) {
+      await state.openPath(path)
+      state = useAppStore.getState()
+      tab = state.tabs.find((t) => t.path && samePath(t.path, path))
+    }
+    if (!tab) continue
+    const editor = getEditor(tab.id)
+    if (!editor) continue
+    let text = editor.getContent()
+    const ordered = [...file.edits].sort(
+      (a, b) =>
+        offsetOf(text, b.range.start.line, b.range.start.character) -
+        offsetOf(text, a.range.start.line, a.range.start.character),
+    )
+    for (const edit of ordered) {
+      const from = offsetOf(text, edit.range.start.line, edit.range.start.character)
+      const to = offsetOf(text, edit.range.end.line, edit.range.end.character)
+      if (to < from) continue
+      text = text.slice(0, from) + (edit.newText ?? '') + text.slice(to)
+    }
+    editor.setContent(text)
+    applied = true
+  }
+  return applied
+}
+
 /** The active file and the position of the cursor in it. */
 function current(): { path: string; language: string; uri: string; line: number; character: number } | null {
   const state = useAppStore.getState()
@@ -239,31 +304,12 @@ export async function renameSymbol(): Promise<void> {
   if (!newName) return
   const at = current()
   if (!at) return
-  const result = await useLspStore.getState().request<{
-    changes?: Record<string, { edits?: unknown[] }[]>
-    documentChanges?: { textDocument?: { uri: string }; edits?: unknown[] }[]
-  }>(at.language, 'textDocument/rename', {
+  const result = await useLspStore.getState().request<unknown>(at.language, 'textDocument/rename', {
     textDocument: { uri: at.uri },
     position: { line: at.line, character: at.character },
     newName,
   })
-  const changes = result?.changes ?? result?.documentChanges
-  const edits = Array.isArray(changes) ? changes : Object.values(changes ?? {})
-  let applied = false
-  for (const edit of edits as { textDocument?: { uri: string }; edits?: unknown[] }[]) {
-    const uri = edit.textDocument?.uri
-    if (!uri || !Array.isArray(edit.edits)) continue
-    for (const raw of edit.edits as {
-      range: { start: { line: number; character: number }; end: { line: number; character: number } }
-      newText?: string
-    }[]) {
-      const location = readLocations({ uri, range: raw.range })[0]
-      if (!location) continue
-      await jumpTo(location)
-      applied = true
-      break
-    }
-  }
+  const applied = await applyFileEdits(collectEdits(result))
   if (applied) state.toast('Symbol renamed')
   else state.toast('The language server did not report any changes', 'error')
 }
@@ -288,19 +334,14 @@ export async function applyCodeAction(index = 0): Promise<void> {
   }
   if (action.command)
     await useLspStore.getState().request(at.language, action.command.command, action.command.arguments)
-  if (Array.isArray(action.edit?.documentChanges)) {
-    for (const edit of action.edit.documentChanges as { textDocument?: { uri: string }; edits?: unknown[] }[]) {
-      const uri = edit.textDocument?.uri
-      if (!uri || !Array.isArray(edit.edits)) continue
-      for (const raw of edit.edits as {
-        range: { start: { line: number; character: number }; end: { line: number; character: number } }
-        newText?: string
-      }[]) {
-        await jumpTo(readLocations({ uri, range: raw.range })[0] ?? { uri, range: raw.range })
-      }
-    }
-  }
-  useAppStore.getState().toast(action.title ?? 'Applied code action')
+  const applied = await applyFileEdits(collectEdits(action.edit))
+  useAppStore
+    .getState()
+    .toast(
+      applied || action.command
+        ? (action.title ?? 'Applied code action')
+        : (action.title ?? 'The code action changed nothing'),
+    )
 }
 
 /** Search the workspace symbols of the current project (VS Code: Ctrl+T). */
