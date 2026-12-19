@@ -15,8 +15,9 @@ const ASSET_TEMPLATES = [
   (version) => `FlintQode-${version}-1.x86_64.rpm`,
   (version) => `FlintQode_${version}_x64-setup.exe`,
   (version) => `FlintQode_${version}_x64_en-US.msi`,
-  (version) => `FlintQode_${version}_aarch64.dmg`,
-  () => 'FlintQode_aarch64.app.tar.gz',
+  // The macOS job builds one universal bundle (Intel + Apple silicon).
+  (version) => `FlintQode_${version}_universal.dmg`,
+  (version) => `FlintQode_${version}_universal.app.tar.gz`,
 ]
 
 /** The seven exact installer names published for a version. */
