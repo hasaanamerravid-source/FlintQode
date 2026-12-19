@@ -1,18 +1,13 @@
 {
-  "updatedAt": "2026-12-18T12:46:50.713Z",
+  "updatedAt": "2026-12-19T09:15:35.526Z",
   "repository": "hasaanamerravid-source/FlintQode",
   "trafficUpdated": true,
   "trafficError": null,
   "traffic": {
     "views": {
-      "count": 21,
+      "count": 18,
       "uniques": 3,
       "days": [
-        {
-          "date": "2026-12-04",
-          "count": 3,
-          "uniques": 1
-        },
         {
           "date": "2026-12-05",
           "count": 7,
@@ -77,18 +72,18 @@
           "date": "2026-12-17",
           "count": 1,
           "uniques": 1
+        },
+        {
+          "date": "2026-12-18",
+          "count": 0,
+          "uniques": 0
         }
       ]
     },
     "clones": {
-      "count": 520,
-      "uniques": 166,
+      "count": 417,
+      "uniques": 144,
       "days": [
-        {
-          "date": "2026-12-04",
-          "count": 122,
-          "uniques": 34
-        },
         {
           "date": "2026-12-05",
           "count": 216,
@@ -153,6 +148,11 @@
           "date": "2026-12-17",
           "count": 12,
           "uniques": 5
+        },
+        {
+          "date": "2026-12-18",
+          "count": 19,
+          "uniques": 13
         }
       ]
     }
@@ -160,6 +160,41 @@
   "downloads": {
     "total": 342,
     "releases": [
+      {
+        "tag": "v1.8.0",
+        "date": "2026-12-19T09:15:19Z",
+        "total": 0,
+        "assets": [
+          {
+            "name": "FlintQode-1.8.0-1.x86_64.rpm",
+            "downloads": 0
+          },
+          {
+            "name": "FlintQode_1.8.0_amd64.AppImage",
+            "downloads": 0
+          },
+          {
+            "name": "FlintQode_1.8.0_amd64.deb",
+            "downloads": 0
+          },
+          {
+            "name": "FlintQode_1.8.0_universal.app.tar.gz",
+            "downloads": 0
+          },
+          {
+            "name": "FlintQode_1.8.0_universal.dmg",
+            "downloads": 0
+          },
+          {
+            "name": "FlintQode_1.8.0_x64-setup.exe",
+            "downloads": 0
+          },
+          {
+            "name": "FlintQode_1.8.0_x64_en-US.msi",
+            "downloads": 0
+          }
+        ]
+      },
       {
         "tag": "v1.7.0",
         "date": "2026-12-03T14:58:06Z",
@@ -811,37 +846,37 @@
       }
     ],
     "latest": {
-      "tag": "v1.7.0",
-      "date": "2026-12-03T14:58:06Z",
-      "total": 35,
+      "tag": "v1.8.0",
+      "date": "2026-12-19T09:15:19Z",
+      "total": 0,
       "assets": [
         {
-          "name": "FlintQode_1.7.0_aarch64.dmg",
-          "downloads": 7
+          "name": "FlintQode-1.8.0-1.x86_64.rpm",
+          "downloads": 0
         },
         {
-          "name": "FlintQode_1.7.0_amd64.AppImage",
-          "downloads": 6
+          "name": "FlintQode_1.8.0_amd64.AppImage",
+          "downloads": 0
         },
         {
-          "name": "FlintQode_1.7.0_amd64.deb",
-          "downloads": 6
+          "name": "FlintQode_1.8.0_amd64.deb",
+          "downloads": 0
         },
         {
-          "name": "FlintQode_1.7.0_x64-setup.exe",
-          "downloads": 5
+          "name": "FlintQode_1.8.0_universal.app.tar.gz",
+          "downloads": 0
         },
         {
-          "name": "FlintQode-1.7.0-1.x86_64.rpm",
-          "downloads": 4
+          "name": "FlintQode_1.8.0_universal.dmg",
+          "downloads": 0
         },
         {
-          "name": "FlintQode_1.7.0_x64_en-US.msi",
-          "downloads": 4
+          "name": "FlintQode_1.8.0_x64-setup.exe",
+          "downloads": 0
         },
         {
-          "name": "FlintQode_aarch64.app.tar.gz",
-          "downloads": 3
+          "name": "FlintQode_1.8.0_x64_en-US.msi",
+          "downloads": 0
         }
       ]
     }
