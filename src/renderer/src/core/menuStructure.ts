@@ -162,6 +162,8 @@ export const MENU_SECTIONS: MenuSection[] = [
       sep('view.sep3'),
       { id: 'view.commandPalette', label: 'Command Palette…', shortcut: 'Ctrl+Shift+P' },
       { id: 'view.quickSwitcher', label: 'Quick Switcher…', shortcut: 'Ctrl+Shift+O' },
+      sep('view.sep4'),
+      { id: 'view.settings', label: 'Settings…', shortcut: 'Ctrl+,' },
     ],
   },
   {

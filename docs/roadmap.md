@@ -8,6 +8,16 @@ Out of scope by decision: an extension/plugin marketplace that runs code, AI
 assistant features, cloud sync or telemetry, and a return to decorative UI.
 Data-only customisation (themes, keymaps) stays allowed.
 
+## Landed for v1.8.1
+
+- Settings access restored (menu, palette, `Ctrl+,`); focus mode leaves with
+  Escape; zoom and arrow-key shortcut matching repaired; overloaded bindings
+  resolved; highlight-active-line wired; Replace All confirms first.
+- Accessibility labels on settings rows, the palette, toggles and icon buttons;
+  a 2px focus ring.
+- Density pass, dead settings removed, 29 unused declarations removed and
+  enforced by the type check.
+
 ## Landed for v1.8.0 "Quiet Terminal"
 
 ### Interface

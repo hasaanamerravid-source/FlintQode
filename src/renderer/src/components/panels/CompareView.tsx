@@ -326,10 +326,22 @@ export function CompareView(props: CompareViewProps): JSX.Element {
             Unified
           </button>
         </div>
-        <button type="button" class="icon-btn" onClick={() => gotoChange(-1)} title="Previous difference">
+        <button
+          type="button"
+          class="icon-btn"
+          onClick={() => gotoChange(-1)}
+          title="Previous difference"
+          aria-label="Previous difference"
+        >
           ▲
         </button>
-        <button type="button" class="icon-btn" onClick={() => gotoChange(1)} title="Next difference">
+        <button
+          type="button"
+          class="icon-btn"
+          onClick={() => gotoChange(1)}
+          title="Next difference"
+          aria-label="Next difference"
+        >
           ▼
         </button>
         <button type="button" class="compare-btn" onClick={() => setSwapped(!swapped())}>

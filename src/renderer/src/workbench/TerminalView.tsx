@@ -234,93 +234,98 @@ export function TerminalView(props: { cwd?: string }): JSX.Element {
 
   return (
     <div class="panel terminal-view">
-      <div class="workbench-terminal-tabs">
-        <For each={sessionIds()}>
-          {(id) => {
-            const info = createMemo(() => sessions().find((session) => session.id === id))
-            const title = createMemo(() => `${info()?.label ?? ''} — ${info()?.cwd ?? ''}`)
-            return (
-              <div
-                class={`workbench-terminal-tab${active()?.id === id ? ' active' : ''}`}
-                onClick={() => actions.switchTo(id)}
-                onDblClick={() => {
-                  setEditing(id)
-                  setLabel(info()?.label ?? '')
-                }}
-                title={title()}
-              >
-                <Icon name="terminal" size={13} />
-                <Show when={editing() === id} fallback={<span class="tab-label">{info()?.label}</span>}>
-                  <RenameInput
-                    value={label()}
-                    onInput={(value) => setLabel(value)}
-                    onCommit={() => commitRename()}
-                    onCancel={() => setEditing(null)}
-                  />
-                </Show>
-                <Show when={info()?.cwd}>
-                  <span class="terminal-tab-cwd" title={info()!.cwd}>
-                    {info()!.cwd}
-                  </span>
-                </Show>
-                <span class={`tab-dot${info()?.running ? ' live' : ''}`} />
-                <button
-                  class="tab-close"
-                  aria-label="Close terminal"
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    void actions.close(id)
+      <Show
+        when={active()}
+        fallback={
+          <div class="terminal-idle">
+            <button class="terminal-idle-start" onClick={() => void actions.start(props.cwd)}>
+              {t('panel.terminalStart')}
+            </button>
+          </div>
+        }
+      >
+        <div class="workbench-terminal-tabs">
+          <For each={sessionIds()}>
+            {(id) => {
+              const info = createMemo(() => sessions().find((session) => session.id === id))
+              const title = createMemo(() => `${info()?.label ?? ''} — ${info()?.cwd ?? ''}`)
+              return (
+                <div
+                  class={`workbench-terminal-tab${active()?.id === id ? ' active' : ''}`}
+                  onClick={() => actions.switchTo(id)}
+                  onDblClick={() => {
+                    setEditing(id)
+                    setLabel(info()?.label ?? '')
                   }}
+                  title={title()}
                 >
-                  ×
-                </button>
-              </div>
-            )
-          }}
-        </For>
-        <button
-          class="panel-button"
-          title={t('panel.terminalNewHere')}
-          onClick={() => void actions.create(active()?.cwd ?? props.cwd)}
-        >
-          +
-        </button>
-      </div>
-
-      <div class="workbench-terminal-bar">
-        <span class="panel-subtitle" title={active()?.cwd}>
-          {active() ? `${active()?.shell} · ${active()?.cwd}` : t('panel.terminalNoShell')}
-        </span>
-        <span class="bar-actions">
+                  <Icon name="terminal" size={13} />
+                  <Show when={editing() === id} fallback={<span class="tab-label">{info()?.label}</span>}>
+                    <RenameInput
+                      value={label()}
+                      onInput={(value) => setLabel(value)}
+                      onCommit={() => commitRename()}
+                      onCancel={() => setEditing(null)}
+                    />
+                  </Show>
+                  <Show when={info()?.cwd}>
+                    <span class="terminal-tab-cwd" title={info()!.cwd}>
+                      {info()!.cwd}
+                    </span>
+                  </Show>
+                  <span class={`tab-dot${info()?.running ? ' live' : ''}`} />
+                  <button
+                    class="tab-close"
+                    aria-label={t('panel.terminalCloseTab')}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      void actions.close(id)
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+              )
+            }}
+          </For>
           <button
             class="panel-button"
-            title={t('panel.terminalStopShell')}
-            disabled={!active()?.running}
-            onClick={() => active() && void actions.stop(active()!.id)}
+            title={t('panel.terminalNewHere')}
+            onClick={() => void actions.create(active()?.cwd ?? props.cwd)}
           >
-            ✕
+            +
           </button>
-          <button class="panel-button" title="Clear" onClick={() => active() && actions.clear(active()!.id)}>
-            ⌫
-          </button>
-        </span>
-      </div>
+        </div>
 
-      <div class="workbench-terminal-body">
-        <Show
-          when={active()}
-          fallback={
-            <div class="empty-state">
-              {t('panel.terminalNotRunning')}
-              <button class="panel-button" onClick={() => void actions.start(props.cwd)}>
-                {t('panel.terminalStart')}
-              </button>
-            </div>
-          }
-        >
+        <div class="workbench-terminal-bar">
+          <span class="panel-subtitle" title={active()?.cwd}>
+            {`${active()?.shell ?? ''} · ${active()?.cwd ?? ''}`}
+          </span>
+          <span class="bar-actions">
+            <button
+              class="panel-button"
+              title={t('panel.terminalStopShell')}
+              aria-label={t('panel.terminalStopShell')}
+              disabled={!active()?.running}
+              onClick={() => active() && void actions.stop(active()!.id)}
+            >
+              ✕
+            </button>
+            <button
+              class="panel-button"
+              title={t('common.clear')}
+              aria-label={t('common.clear')}
+              onClick={() => active() && actions.clear(active()!.id)}
+            >
+              ⌫
+            </button>
+          </span>
+        </div>
+
+        <div class="workbench-terminal-body">
           <For each={sessionIds()}>{(id) => <SessionTerminal sessionId={id} active={active()?.id === id} />}</For>
-        </Show>
-      </div>
+        </div>
+      </Show>
     </div>
   )
 }

@@ -198,10 +198,9 @@ export function useLspConfiguration(): void {
       return {
         configured: state.settings.projectFolder,
         globals: state.settings.lspServers,
-        activePath: state.tabs.find((t) => t.id === state.activeTabId)?.path ?? '',
       }
     },
-    ({ configured, globals, activePath }) => {
+    ({ configured, globals }) => {
       let cancelled = false
       void (async () => {
         const folder = configured ?? projectFolder()

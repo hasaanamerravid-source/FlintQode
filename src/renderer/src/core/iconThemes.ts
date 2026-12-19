@@ -158,40 +158,6 @@ function mono(color: string): Record<IconKind, string> {
  * Shape overrides
  * ------------------------------------------------------------------ */
 
-/** A solid sheet with a cut off corner (Material "filled" look). */
-const SOLID_PAGE = 'M5 2 L14 2 L19 7 L19 22 L5 22 Z M14 2 L14 7 L19 7 Z'
-
-/** A solid folder. */
-const SOLID_FOLDER = 'M2 6 L9 6 L11 8 L22 8 L22 20 L2 20 Z'
-
-/** A solid, slightly opened folder. */
-const SOLID_FOLDER_OPEN = 'M2 6 L9 6 L11 8 L21 8 L21 12 L6 12 L2 20 Z M5 12 L21 12 L18 20 L2 20 Z'
-
-/**
- * A solid sheet with the code brackets cut out of it.
- * The brackets are drawn in the opposite winding direction so that the
- * default `nonzero` fill rule punches them out of the sheet.
- */
-const SOLID_CODE =
-  SOLID_PAGE +
-  ' M10.2 8.8 L7.4 12 L10.2 15.2 L11.3 14.1 L9.5 12 L11.3 9.9 Z' +
-  ' M12.7 9.9 L14.5 12 L12.7 14.1 L13.8 15.2 L16.6 12 L13.8 8.8 Z'
-
-/** A solid sheet with four text lines cut out of it. */
-const SOLID_TEXT =
-  SOLID_PAGE +
-  ' M8 9 L8 10.5 L16 10.5 L16 9 Z' +
-  ' M8 12 L8 13.5 L16 13.5 L16 12 Z' +
-  ' M8 15 L8 16.5 L16 16.5 L16 15 Z' +
-  ' M8 18 L8 19.5 L12.5 19.5 L12.5 18 Z'
-
-/** A solid sheet with a label cut out of it (PDF look). */
-const SOLID_PDF = SOLID_PAGE + ' M8 9.5 L8 11 L14 11 L14 9.5 Z' + ' M8 13 L8 17.5 L16 17.5 L16 13 Z'
-
-/** A solid picture frame with a punched out picture. */
-const SOLID_IMAGE =
-  'M3 4 L21 4 L21 20 L3 20 Z M5 6 L5 18 L19 18 L19 6 Z' + ' M5.6 17.6 L9.6 11.8 L12.6 15.4 L15.2 12.4 L18.6 17.6 Z'
-
 /* ------------------------------------------------------------------ *
  * Themes
  * ------------------------------------------------------------------ */

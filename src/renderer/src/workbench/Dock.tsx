@@ -71,7 +71,7 @@ export function Dock(): JSX.Element {
             )}
           </For>
         </nav>
-        <button class="icon-btn" title="Close panel" onClick={() => close(false)}>
+        <button class="icon-btn" title={t('common.close')} aria-label={t('common.close')} onClick={() => close(false)}>
           ×
         </button>
       </header>

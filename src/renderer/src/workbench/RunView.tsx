@@ -81,7 +81,7 @@ export function RunView(props: RunViewProps): JSX.Element {
           >
             ■ {t('panel.runStop')}
           </button>
-          <button class="panel-button" title="Clear" onClick={() => clear()}>
+          <button class="panel-button" title={t('common.clear')} aria-label={t('common.clear')} onClick={() => clear()}>
             ⌫
           </button>
         </span>

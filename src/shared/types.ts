@@ -105,8 +105,6 @@ export interface SessionState {
 export type Profile = 'editing' | 'coding' | 'all'
 
 /** How the application menu is presented. */
-export type MainMenuStyle = 'hamburger' | 'native' | 'both'
-
 /** Syntax colour theme of the code editor. */
 export type SyntaxTheme = 'darcula' | 'intellij-light' | 'rainbow' | 'monokai' | 'solarized' | 'midnight'
 
@@ -188,7 +186,6 @@ export interface Settings {
   /** Which feature profile is active: plain editing, coding, or everything. */
   profile: Profile
   /** How the application menu is shown. */
-  mainMenuStyle: MainMenuStyle
   /** Colour theme of the code editor (see core/themePack.ts). */
   syntaxTheme: string
   /** Per-token colour overrides; missing entries follow the syntax theme. */

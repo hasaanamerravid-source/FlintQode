@@ -57,7 +57,6 @@ export const DEFAULT_SETTINGS: Settings = {
   closeOnPanelHide: false,
   uiScale: 1,
   profile: 'coding',
-  mainMenuStyle: 'hamburger',
   syntaxTheme: 'intellij-light',
   syntaxColors: {},
   appearance: { ...DEFAULT_APPEARANCE },

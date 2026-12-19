@@ -1,5 +1,5 @@
 import { StateEffect, type Extension, type Range, type Text } from '@codemirror/state'
-import { Decoration, ViewPlugin, type DecorationSet, type EditorView, type ViewUpdate } from '@codemirror/view'
+import { Decoration, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 
 /** Set (or clear) the term whose occurrences should be highlighted. */
 export const setHighlightAll = StateEffect.define<string | null>()

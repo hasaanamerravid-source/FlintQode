@@ -34,7 +34,7 @@ export function profileInfo(id: Profile): ProfileInfo {
 }
 
 /** Panels of the sidebar that belong to a profile. */
-export function panelAllowed(profile: Profile, panel: string): boolean {
+export function panelAllowed(_profile: Profile, panel: string): boolean {
   switch (panel) {
     case 'files':
     case 'search':

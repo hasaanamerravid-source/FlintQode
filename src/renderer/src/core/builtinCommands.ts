@@ -5,43 +5,24 @@ import { getEditor } from './editors'
 import { getView } from './views'
 import { runActiveFile, stopRun } from './runState'
 import { useTerminalStore } from './terminalState'
-import { registerCommands, runCommand } from './commands'
+import { registerCommands } from './commands'
 import { setHighlightAll } from './highlightAll'
 import { jumpToBookmark, toggleBookmarkAt } from './bookmarks'
 import {
-  base64Decode,
-  base64Encode,
   changeCase,
   convertCase,
   escapeHtml,
   formatJson,
-  formatXml,
   joinLines,
   makeUuid,
   minifyJson,
   removeDuplicateLines,
-  reverseLines,
-  shuffleLines,
   sortLines,
-  sortLinesByLength,
-  sortLinesCaseInsensitive,
   transposeChars,
-  trimLeadingWhitespace,
   trimTrailingWhitespace,
-  unescapeHtml,
-  urlDecode,
-  urlEncode,
 } from './transforms'
 import { languageLabel } from './languages'
-import {
-  applyCodeAction,
-  findReferences,
-  getHover,
-  getSignatureHelp,
-  goToDefinition,
-  renameSymbol,
-  searchWorkspaceSymbols,
-} from './lspCommands'
+import { applyCodeAction, findReferences, goToDefinition, renameSymbol, searchWorkspaceSymbols } from './lspCommands'
 import { FILE_FILTERS } from './defaults'
 import { projectFolder } from './projectConfig'
 import { relativeToWorkspace } from './pathUtils'
@@ -241,12 +222,6 @@ function toggleSetting(
   const settings = store().settings
   const next = !settings[key]
   store().setSettings({ [key]: next } as Partial<typeof settings>)
-  void store().saveSettings()
-}
-
-/** Apply a setting and remember it for the next session. */
-function setSetting(key: keyof ReturnType<typeof store>['settings'], value: unknown): void {
-  store().setSettings({ [key]: value } as never)
   void store().saveSettings()
 }
 
@@ -575,7 +550,8 @@ export const builtinCommands: Command[] = [
     id: 'edit.duplicateLine',
     title: 'Duplicate line',
     category: 'Edit',
-    shortcut: 'Ctrl+D',
+    // Ctrl+D belongs to CodeMirror's select-next-occurrence.
+    shortcut: 'Ctrl+Shift+D',
     run: () => {
       const view = activeView()
       if (!view) return
@@ -605,7 +581,7 @@ export const builtinCommands: Command[] = [
     id: 'edit.moveLineUp',
     title: 'Move line up',
     category: 'Edit',
-    shortcut: 'Alt+Shift+Up',
+    shortcut: 'Alt+ArrowUp',
     run: () => {
       const view = activeView()
       if (!view) return
@@ -624,7 +600,7 @@ export const builtinCommands: Command[] = [
     id: 'edit.moveLineDown',
     title: 'Move line down',
     category: 'Edit',
-    shortcut: 'Alt+Shift+Down',
+    shortcut: 'Alt+ArrowDown',
     run: () => {
       const view = activeView()
       if (!view) return
@@ -958,7 +934,8 @@ export const builtinCommands: Command[] = [
     id: 'view.zoomIn',
     title: 'Zoom in',
     category: 'View',
-    shortcut: 'Ctrl++',
+    // "+" also works: the matcher normalises Shift+= to the same chord.
+    shortcut: 'Ctrl+=',
     run: () => {
       window.api.win.zoom(0.1)
     },
@@ -1147,8 +1124,18 @@ export const builtinCommands: Command[] = [
     // Ctrl+Shift+F belongs to the search in files.
     shortcut: 'Ctrl+Alt+F',
     run: () => {
-      store().setDistractionFree(!store().distractionFree)
+      const next = !store().distractionFree
+      store().setDistractionFree(next)
+      // The mode hides the menu and the window controls: say how to get out.
+      if (next) store().toast('Focus mode: press Escape to leave', 'info')
     },
+  },
+  {
+    id: 'view.settings',
+    title: 'Settings',
+    category: 'View',
+    shortcut: 'Ctrl+,',
+    run: () => store().setDialog('settings', true),
   },
   {
     id: 'view.toggleSplit',

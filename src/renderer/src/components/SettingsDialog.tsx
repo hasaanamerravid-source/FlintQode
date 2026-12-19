@@ -200,7 +200,9 @@ function Row(props: RowProps): JSX.Element {
         <div>{props.label}</div>
         <Show when={props.hint}>{(hint) => <div class="hint">{hint()}</div>}</Show>
       </div>
-      <div class="control">{props.children}</div>
+      {/* A wrapping label names the control for assistive tech and makes the
+          whole cell clickable, without an id on every one of the rows. */}
+      <label class="control">{props.children}</label>
     </div>
   )
 }
@@ -938,16 +940,6 @@ export function SettingsDialog(): JSX.Element {
                 {t('settings.workspaceCoding')}
               </span>
             </Row>
-            <Row label={t('settings.mainMenu')} hint={t('settings.mainMenuHint')}>
-              <select
-                value={settings().mainMenuStyle}
-                onChange={(e) => patch({ mainMenuStyle: e.currentTarget.value as never })}
-              >
-                <option value="hamburger">{t('settings.menuHamburger')}</option>
-                <option value="native">{t('settings.menuNative')}</option>
-                <option value="both">{t('settings.menuBoth')}</option>
-              </select>
-            </Row>
             <Row label={t('settings.terminalCloseOnHide')} hint={t('settings.terminalCloseOnHideHint')}>
               <input
                 type="checkbox"
@@ -1241,15 +1233,6 @@ export function SettingsDialog(): JSX.Element {
                 type="checkbox"
                 checked={settings().restoreSession}
                 onChange={(e) => useAppStore.getState().setSettings({ restoreSession: e.currentTarget.checked })}
-              />
-            </Row>
-            <Row label={t('settings.autosave')}>
-              <input
-                type="number"
-                min={0}
-                max={600}
-                value={settings().autosaveInterval}
-                onInput={(e) => useAppStore.getState().setSettings({ autosaveInterval: Number(e.currentTarget.value) })}
               />
             </Row>
             <Row label={t('settings.defaultLanguage')}>

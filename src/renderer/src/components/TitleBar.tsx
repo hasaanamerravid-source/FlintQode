@@ -8,16 +8,14 @@ import { AppLogo } from './AppLogo'
 import { Icon } from './Icons'
 import { FileIcon } from './FileIcon'
 import { useT } from '../core/i18n'
-import { useActiveTab, useActiveTabId, useSettings, useTabs } from '../state/solid'
+import { useActiveTabId, useSettings, useTabs } from '../state/solid'
 
 export function TitleBar(): JSX.Element {
   const tabs = useTabs()
   const activeTabId = useActiveTabId()
   const settings = useSettings()
   const maximized = createMemo(() => useStatusStore().maximized)
-  const active = useActiveTab()
   const iconTheme = createMemo(() => settings().iconTheme)
-  const showHamburger = createMemo(() => settings().mainMenuStyle !== 'native')
   const [menuOpen, setMenuOpen] = createSignal(false)
   const t = useT()
   // macOS draws its own traffic lights; the custom Windows/Linux controls are
@@ -61,16 +59,15 @@ export function TitleBar(): JSX.Element {
 
   return (
     <header class={['titlebar', { macos: isMac }]}>
-      <Show when={showHamburger()}>
-        <button
-          class="main-menu-button"
-          title={t('title.mainMenu')}
-          aria-label={t('title.mainMenu')}
-          onClick={() => setMenuOpen((v) => !v)}
-        >
-          <Icon name="menu" size={16} />
-        </button>
-      </Show>
+      <button
+        class="main-menu-button"
+        title={t('title.mainMenu')}
+        aria-label={t('title.mainMenu')}
+        aria-expanded={menuOpen() ? 'true' : 'false'}
+        onClick={() => setMenuOpen((v) => !v)}
+      >
+        <Icon name="menu" size={16} />
+      </button>
       <span class="titlebar-logo" title="FlintQode" data-tauri-drag-region>
         <AppLogo size={18} />
       </span>

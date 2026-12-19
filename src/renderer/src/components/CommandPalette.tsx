@@ -183,7 +183,12 @@ export function CommandPalette(props: PaletteProps): JSX.Element {
             ref={(el) => (inputRef = el)}
             type="text"
             value={query()}
+            role="combobox"
             aria-label={t('a11y.palette')}
+            aria-autocomplete="list"
+            aria-expanded={items().length > 0 ? 'true' : 'false'}
+            aria-controls="palette-list"
+            aria-activedescendant={items().length > 0 ? `palette-option-${selected()}` : undefined}
             placeholder={props.mode === 'commands' ? t('palette.commandPlaceholder') : t('palette.filePlaceholder')}
             onInput={(e) => setQuery(e.currentTarget.value)}
             onKeyDown={(e) => {
@@ -202,13 +207,18 @@ export function CommandPalette(props: PaletteProps): JSX.Element {
               }
             }}
           />
-          <div class="palette-list">
+          <div class="palette-list" id="palette-list" role="listbox" aria-label={t('a11y.palette')}>
             <Show when={items().length === 0}>
-              <div class="palette-empty">{t('palette.noMatches')}</div>
+              <div class="palette-empty" role="status">
+                {t('palette.noMatches')}
+              </div>
             </Show>
             <For each={items()} keyed={(item) => item.id}>
               {(item, index) => (
                 <div
+                  id={`palette-option-${index()}`}
+                  role="option"
+                  aria-selected={index() === selected() ? 'true' : 'false'}
                   class={['palette-item', { selected: index() === selected() }]}
                   onMouseEnter={() => setSelected(index())}
                   onClick={() => activate(index())}

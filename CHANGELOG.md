@@ -5,6 +5,26 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.1] - 2026-12-19
+
+A usability fix release for the Quiet Terminal interface.
+
+### Fixed
+- **Settings is reachable again**: `Ctrl+,`, the command palette and View › Settings… open it. The only entry point was removed in 1.8.0.
+- **Focus mode can always be left**: Escape exits it, and entering it shows a hint.
+- **Zoom shortcuts**: `Ctrl+=` / `Ctrl++`, `Ctrl+-` and `Ctrl+0` all resolve again, and Cmd works on macOS.
+- **Shortcut matching**: arrow-key bindings match the browser event names, and Cmd is the same chord as Ctrl.
+- **Overloaded shortcuts**: Duplicate Line uses `Ctrl+Shift+D` (Ctrl+D stays with select-next-occurrence) and Move Line uses `Alt+Up` / `Alt+Down`.
+- **Highlight active line** follows its setting instead of always being on.
+- **Replace All in files** asks for confirmation with the match and file counts.
+- **Accessibility**: settings rows label their control, the command palette exposes combobox/listbox semantics, toggle buttons report their state, icon-only buttons have names, and the focus ring is 2px.
+
+### Changed
+- More air in the interface: 13px text, taller rows, headers and controls.
+- The empty terminal is one line with one action.
+- Removed the main menu style and minimal toolbar settings: neither changed behaviour any more.
+- Removed 29 unused declarations; the web type check now reports unused code.
+
 ## [1.8.0] - 2026-12-19
 
 Quiet Terminal: a new interface and a correctness pass over the native edges.

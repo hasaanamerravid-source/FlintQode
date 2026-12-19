@@ -100,34 +100,46 @@ export function parseShortcut(shortcut: string): Shortcut | null {
     else if (lower === 'shift') result.shift = true
     else if (lower === 'alt' || lower === 'option') result.alt = true
     else if (lower === 'meta' || lower === 'cmd' || lower === 'command' || lower === 'super') result.meta = true
-    else result.key = part
+    else result.key = canonicalKeyName(part)
   }
   if (!result.key) return null
   return result
 }
 
+/**
+ * One spelling per key, keeping the case the binding was written with.
+ * A binding says "Up"; the browser event says "ArrowUp". Both must produce
+ * the same chord or the shortcut never fires.
+ */
+export function canonicalKeyName(key: string): string {
+  const lower = key.toLowerCase()
+  if (lower === 'up') return 'ArrowUp'
+  if (lower === 'down') return 'ArrowDown'
+  if (lower === 'left') return 'ArrowLeft'
+  if (lower === 'right') return 'ArrowRight'
+  if (lower === 'esc') return 'Escape'
+  if (lower === 'return') return 'Enter'
+  if (lower === 'space' || lower === 'spacebar') return ' '
+  return key
+}
+
+/** The event-side spelling: canonical and case-folded for comparison. */
+export function normalizeKeyName(key: string): string {
+  return canonicalKeyName(key).toLowerCase()
+}
+
 /** The shortcut of a keyboard event, e.g. "ctrl+shift+s". */
 export function shortcutOf(event: KeyboardEvent): string {
   const parts: string[] = []
-  if (event.ctrlKey) parts.push('ctrl')
-  if (event.shiftKey) parts.push('shift')
+  // Cmd on macOS stands in for Ctrl: every command is written once.
+  if (event.ctrlKey || event.metaKey) parts.push('ctrl')
+  // "+" is Shift+= on most layouts. The shift belongs to the character, not
+  // to the shortcut, so Ctrl++ and Ctrl+= produce the same chord.
+  const plus = event.key === '+'
+  if (event.shiftKey && !plus) parts.push('shift')
   if (event.altKey) parts.push('alt')
-  if (event.metaKey) parts.push('meta')
-  parts.push(event.key.toLowerCase())
+  parts.push(plus ? '=' : normalizeKeyName(event.key))
   return parts.join('+')
-}
-
-/** Does the event match the shortcut? */
-export function matchesShortcut(event: KeyboardEvent, shortcut: string): boolean {
-  const parsed = parseShortcut(shortcut)
-  if (!parsed) return false
-  if (parsed.ctrl !== event.ctrlKey) return false
-  if (parsed.shift !== event.shiftKey) return false
-  if (parsed.alt !== event.altKey) return false
-  if (parsed.meta !== event.metaKey) return false
-  const wanted = parsed.key.length === 1 ? parsed.key.toLowerCase() : parsed.key.toLowerCase()
-  const pressed = event.key.length === 1 ? event.key.toLowerCase() : event.key.toLowerCase()
-  return wanted === pressed
 }
 
 /**

@@ -12,7 +12,6 @@ import {
   crosshairCursor,
   highlightSpecialChars,
   dropCursor,
-  placeholder as cmPlaceholder,
   scrollPastEnd,
 } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab, standardKeymap, undo, redo } from '@codemirror/commands'
@@ -262,30 +261,6 @@ function snippetSource(language: string): CompletionSource | null {
   return (context): CompletionResult | null => ({ from: context.pos, options: list })
 }
 
-/* ------------------------------------------------------------------ *
- * Parameter hints                                                    *
- * ------------------------------------------------------------------ */
-
-/** Common function signatures shown when the user types "(" after a known name. */
-const PARAM_HINTS: Record<string, string> = {
-  log: 'log(message: any, ...optionalParams: any[]): void',
-  warn: 'warn(message: any, ...optionalParams: any[]): void',
-  error: 'error(message: any, ...optionalParams: any[]): void',
-  setTimeout: 'setTimeout(callback: () => void, delay: number): number',
-  setInterval: 'setInterval(callback: () => void, delay: number): number',
-  fetch: 'fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>',
-  parseInt: 'parseInt(string: string, radix?: number): number',
-  parseFloat: 'parseFloat(string: string): number',
-  Math_max: 'Math.max(...values: number[]): number',
-  Math_min: 'Math.min(...values: number[]): number',
-  println: 'println(message?: any): void',
-  print: 'print(message?: any): void',
-}
-
-function paramHintFor(word: string): string | null {
-  return PARAM_HINTS[word] ?? null
-}
-
 /**
  * The compartments are shared by every editor instance. That way two views of
  * the same document (split view) can share one state without fighting over
@@ -303,6 +278,7 @@ const behaviourCompartment = new Compartment()
 const overwriteCompartment = new Compartment()
 const scrollPastEndCompartment = new Compartment()
 const syntaxCompartment = new Compartment()
+const highlightCompartment = new Compartment()
 
 /** Guards the split-view state synchronisation against infinite recursion. */
 let forwarding = false
@@ -372,8 +348,9 @@ export function CodeEditor(props: CodeEditorProps): JSX.Element {
       doc: tab.content ?? '',
       extensions: [
         gutterCompartment.of(settingsNow.showLineNumbers ? lineNumbers() : []),
-        highlightActiveLine(),
-        highlightActiveLineGutter(),
+        highlightCompartment.of(
+          settingsNow.highlightActiveLine ? [highlightActiveLine(), highlightActiveLineGutter()] : [],
+        ),
         invisiblesCompartment.of(settingsNow.showInvisibles ? highlightSpecialChars() : []),
         history(),
         drawSelection(),
@@ -541,7 +518,7 @@ export function CodeEditor(props: CodeEditorProps): JSX.Element {
             view.dom.classList.add('cm-dragging')
             return false
           },
-          drop: (event, view) => {
+          drop: (_event, view) => {
             view.dom.classList.remove('cm-dragging')
             return false
           },
@@ -771,6 +748,9 @@ export function CodeEditor(props: CodeEditorProps): JSX.Element {
           ]),
           overwriteCompartment.reconfigure(current.overwriteMode ? overwriteKeymap(current) : []),
           scrollPastEndCompartment.reconfigure(current.scrollPastEnd ? scrollPastEnd() : []),
+          highlightCompartment.reconfigure(
+            current.highlightActiveLine ? [highlightActiveLine(), highlightActiveLineGutter()] : [],
+          ),
         ],
       })
       // Spellcheck belongs to prose, not to code: turn the native checker on

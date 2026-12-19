@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>What's new — FlintQode</title>
-  <meta name="description" content="Fixes and changes in FlintQode v1.8.0." />
+  <meta name="description" content="Fixes and changes in FlintQode v1.8.1." />
   <link rel="canonical" href="https://hasaanamerravid-source.github.io/FlintQode/whats-new.html" />
   <link rel="stylesheet" href="assets/css/style.css" />
   <link rel="icon" type="image/png" href="assets/img/favicon.png" />
@@ -38,41 +38,33 @@
     <div class="section-inner">
       <div class="section-head">
         <span class="kicker">Release notes</span>
-        <h2>What's new in FlintQode 1.8.0</h2>
+        <h2>What's new in FlintQode 1.8.1</h2>
         <p>Released 2026-12-19.</p>
       </div>
       <div class="whats-new">
-        <h3>New</h3>
+        <h3>Fixed</h3>
         <ul>
-          <li><strong>Quiet Terminal interface.</strong> A new visual world for the whole app: monospace interface type, monochrome surfaces, one signal colour, hairline rules instead of boxes, square corners, and no shadow or motion - in light and dark themes.</li>
-          <li><strong>Restructured chrome.</strong> A labelled tool strip replaces the icon rail, the title bar is the tab strip, and the bottom panel reads as a drawer.</li>
-          <li><strong>New application mark.</strong> The flint-and-spark symbol stands on its own with no background tile, and every platform icon is generated from it.</li>
-          <li><strong>Product record and roadmap.</strong> <code>PRODUCT.md</code> captures the product truth and <code>docs/roadmap.md</code> the next releases.</li>
+          <li><strong>Settings is reachable again.</strong> <code>Ctrl+,</code> or View › Settings… opens it; the entry had been lost in 1.8.0.</li>
+          <li><strong>Focus mode can always be left.</strong> Escape exits it, and entering it says so.</li>
+          <li><strong>Zoom shortcuts work.</strong> <code>Ctrl+=</code> (or <code>Ctrl++</code>), <code>Ctrl+-</code> and <code>Ctrl+0</code>; Cmd works on macOS.</li>
+          <li><strong>Arrow-key shortcuts match.</strong> A binding written <code>Up</code> now matches the <code>ArrowUp</code> key, and Cmd and Ctrl are one chord.</li>
+          <li><strong>No overloaded shortcuts.</strong> Duplicate Line moved off <code>Ctrl+D</code> (CodeMirror's select-next-occurrence); Move Line uses <code>Alt+Up</code> / <code>Alt+Down</code>.</li>
+          <li><strong>"Highlight active line" now does something</strong> when it is turned off.</li>
+          <li><strong>Replace All in files asks first</strong>, showing the match and file counts.</li>
+          <li><strong>Accessibility:</strong> settings controls are labelled for screen readers, the command palette is a real combobox and listbox, toggles expose their state, icon-only buttons are named, and the focus ring is 2px.</li>
         </ul>
         <h3>Changed</h3>
         <ul>
-          <li><strong>One home per action.</strong> The title bar no longer repeats menu and palette actions, the terminal keeps a single new-session control, and the explorer header only appears when a folder is open.</li>
-          <li><strong>The explorer earns its place.</strong> With no folder open it lists recent files and workspaces instead of an empty tree.</li>
-          <li><strong>Monochrome file icons by default.</strong> The coloured icon sets remain available in settings.</li>
-          <li><strong>One control system everywhere:</strong> the same button heights, header rhythm, tab style, menu, CodeMirror panels, scrollbars and focus rings.</li>
-          <li>The dead "minimal toolbar" setting is gone, and the mint accent of the retired theme migrates to the new ember default; a deliberately chosen accent is kept.</li>
-        </ul>
-        <h3>Fixed</h3>
-        <ul>
-          <li><strong>The terminal tells the PTY its size</strong>, so full-screen programs get the right window.</li>
-          <li><strong>Deleting or renaming a symbolic link acts on the link</strong>, never on the tree it points to.</li>
-          <li><strong>Native panics are written to the log</strong> before a release build aborts.</li>
-          <li><strong>A corrupt settings, session or recent file is preserved</strong> as <code>.corrupt-&lt;stamp&gt;</code> instead of being overwritten by the next save.</li>
-          <li><strong>The run process tree is stopped when the app exits.</strong></li>
-          <li><strong>Rename Symbol and code actions apply the language server's edits</strong> instead of only jumping to the first one.</li>
-          <li>Documentation now describes the real PTY terminal and the registered shortcuts.</li>
+          <li><strong>More air.</strong> 13px interface text, taller rows, headers and controls, and a single-line empty terminal with one action.</li>
+          <li><strong>Dead settings removed.</strong> Main menu style and minimal toolbar no longer changed anything, so they are gone.</li>
+          <li><strong>29 unused declarations removed</strong>, and the type check now rejects unused code.</li>
         </ul>
         <h3>Verification</h3>
         <ul>
           <li>144 renderer unit tests and 29 Rust tests pass; the full frontend gate and Rust checks are green before installers are built.</li>
         </ul>
         <p style="margin-top:var(--space-4);">
-          <a href="downloads.html" class="btn btn-primary" data-download="primary">Download 1.8.0</a>
+          <a href="downloads.html" class="btn btn-primary" data-download="primary">Download 1.8.1</a>
           <a href="https://github.com/hasaanamerravid-source/FlintQode/blob/main/CHANGELOG.md" class="btn btn-ghost" target="_blank" rel="noopener">Full changelog</a>
         </p>
       </div>

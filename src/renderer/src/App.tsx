@@ -56,10 +56,10 @@ function chordOf(shortcut: string): string | null {
   const parsed = parseShortcut(shortcut)
   if (!parsed) return null
   return [
-    parsed.ctrl ? 'ctrl' : '',
+    // Cmd on macOS is the same chord as Ctrl elsewhere (see shortcutOf).
+    parsed.ctrl || parsed.meta ? 'ctrl' : '',
     parsed.shift ? 'shift' : '',
     parsed.alt ? 'alt' : '',
-    parsed.meta ? 'meta' : '',
     parsed.key.toLowerCase(),
   ]
     .filter(Boolean)
@@ -200,17 +200,6 @@ export default function App(): JSX.Element {
     (current) => applyAppearance(current),
   )
 
-  /* --------------------------- menu visibility ----------------------- */
-  createEffect(
-    () => settings().mainMenuStyle,
-    (style) => {
-      // The native Windows menu bar is always reachable with Alt, like in other
-      // Windows editors; it only stays visible when the user asks for it.
-      const visible = style === 'native' || style === 'both'
-      void window.api.win.setMenuBar(visible)
-    },
-  )
-
   /* --------------------------- window state --------------------------- */
   onSettled(() => {
     return window.api.win.onMaximizeChange((maximized) => {
@@ -265,6 +254,14 @@ export default function App(): JSX.Element {
 
       if (e.key === 'Escape' && s.paletteOpen) {
         s.setPalette(false)
+        return
+      }
+
+      // Focus mode hides the title bar, which holds the menu and the window
+      // controls. Escape must always bring the chrome back.
+      if (e.key === 'Escape' && s.distractionFree) {
+        e.preventDefault()
+        s.setDistractionFree(false)
         return
       }
 

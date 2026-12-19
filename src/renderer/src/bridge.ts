@@ -210,7 +210,7 @@ export function createApi(): FlintQodeApi {
     info: (): Promise<AppInfo> => {
       if (!isTauri()) {
         return Promise.resolve({
-          version: '1.8.0',
+          version: '1.8.1',
           build: 'dev',
           commit: 'browser',
           tauri: 'browser preview',
@@ -452,7 +452,7 @@ export function createApi(): FlintQodeApi {
         const win = currentWindow()
         if (win) void win.setTitle(title).catch((error) => console.warn('[flintqode] setTitle failed', error))
       },
-      setTheme: (color: string) => {
+      setTheme: (_color: string) => {
         // The webview paints the whole window, including the frame, so there
         // is no native colour to update. The CSS `data-theme` attribute handles
         // the visual theme; this call is kept for API compatibility.

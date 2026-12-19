@@ -4,6 +4,7 @@ import { createEffect, createMemo, createSignal, For, Match, Show, Switch } from
 import type { JSX } from '@solidjs/web'
 import { useProjectSearchStore, type ProjectMatch } from '../../core/projectSearch'
 import { useAppStore } from '../../store/app'
+import { useUiStore } from '../../store/ui'
 import { appActions, useActivePath, useSettings } from '../../state/solid'
 import { folderOfPath } from '../../core/projectConfig'
 import { getEditor } from '../../core/editors'
@@ -116,6 +117,8 @@ export function SearchView(): JSX.Element {
           <button
             class={`chip${options().regex ? ' active' : ''}`}
             title={t('panel.searchRegex')}
+            aria-label={t('panel.searchRegex')}
+            aria-pressed={options().regex ? 'true' : 'false'}
             onClick={() => searchActions.setOptions({ regex: !options().regex })}
           >
             .*
@@ -123,6 +126,8 @@ export function SearchView(): JSX.Element {
           <button
             class={`chip${options().caseSensitive ? ' active' : ''}`}
             title={t('panel.searchCase')}
+            aria-label={t('panel.searchCase')}
+            aria-pressed={options().caseSensitive ? 'true' : 'false'}
             onClick={() => searchActions.setOptions({ caseSensitive: !options().caseSensitive })}
           >
             Aa
@@ -130,11 +135,19 @@ export function SearchView(): JSX.Element {
           <button
             class={`chip${options().wholeWord ? ' active' : ''}`}
             title={t('panel.searchWholeWord')}
+            aria-label={t('panel.searchWholeWord')}
+            aria-pressed={options().wholeWord ? 'true' : 'false'}
             onClick={() => searchActions.setOptions({ wholeWord: !options().wholeWord })}
           >
             ab
           </button>
-          <button class="chip" title={t('panel.searchReplaceAll')} onClick={() => setReplaceOpen((open) => !open)}>
+          <button
+            class="chip"
+            title={t('panel.searchReplaceAll')}
+            aria-label={t('panel.searchReplaceAll')}
+            aria-expanded={replaceOpen() ? 'true' : 'false'}
+            onClick={() => setReplaceOpen((open) => !open)}
+          >
             {t('common.replace')}
           </button>
           <input
@@ -152,7 +165,22 @@ export function SearchView(): JSX.Element {
               value={replacement()}
               onInput={(event) => searchActions.setReplacement(event.currentTarget.value)}
             />
-            <button class="panel-button" onClick={() => void searchActions.replace(folder())}>
+            <button
+              class="panel-button"
+              onClick={() => {
+                // Rewriting the whole project from one click deserves a warning.
+                const count = matches().length
+                if (!count) return
+                void (async () => {
+                  const ok = await useUiStore.getState().askConfirm({
+                    title: t('panel.searchReplaceConfirmTitle'),
+                    message: t('panel.searchReplaceConfirm', { count, files: groups().length }),
+                    confirmLabel: t('common.replaceAll'),
+                  })
+                  if (ok) await searchActions.replace(folder())
+                })()
+              }}
+            >
               {t('common.replaceAll')}
             </button>
           </div>
