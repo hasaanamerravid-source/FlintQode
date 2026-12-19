@@ -2,7 +2,10 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::process::{find_executable, home_dir, spawn_detached};
+use crate::process::{home_dir, spawn_detached};
+// Only the Windows and Linux terminal lookups search the PATH.
+#[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"))))]
+use crate::process::find_executable;
 
 fn open_terminal_at(directory: &Path) -> Result<(), String> {
     #[cfg(target_os = "windows")]
