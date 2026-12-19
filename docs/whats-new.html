@@ -39,36 +39,37 @@
       <div class="section-head">
         <span class="kicker">Release notes</span>
         <h2>What's new in FlintQode 1.8.0</h2>
-        <p>Released 2026-12-03.</p>
+        <p>Released 2026-12-19.</p>
       </div>
       <div class="whats-new">
-        <h3>Removed</h3>
+        <h3>New</h3>
         <ul>
-          <li>The extensions marketplace and plugin runtime. The interface no longer lists, installs or runs editor plugins, and the Extensions sidebar view is gone.</li>
-          <li>The character map, macros and the second sound set. One built-in sound set remains, off by default.</li>
-        </ul>
-        <h3>Fixed</h3>
-        <ul>
-          <li><strong>Tab accepts the open completion.</strong> Before, Tab always indented and Enter accepted, so a suggestion that needed accepting was reached the wrong way.</li>
-          <li><strong>Bookmarks moved off an overloaded shortcut.</strong> <code>F2</code> was claimed by both Rename Symbol and Next Bookmark; bookmarks now use <code>Alt+F2</code> and <code>Alt+Shift+F2</code>.</li>
-          <li><strong>Transpose moved off an overloaded shortcut.</strong> <code>Ctrl+T</code> was claimed by both Workspace Symbols and Transpose Characters; the unadvertised transpose binding was removed.</li>
-          <li><strong>Trim trailing whitespace edits the buffer</strong> before the save flush, so the file and the editor cannot disagree.</li>
+          <li><strong>Quiet Terminal interface.</strong> A new visual world for the whole app: monospace interface type, monochrome surfaces, one signal colour, hairline rules instead of boxes, square corners, and no shadow or motion - in light and dark themes.</li>
+          <li><strong>Restructured chrome.</strong> A labelled tool strip replaces the icon rail, the title bar is the tab strip, and the bottom panel reads as a drawer.</li>
+          <li><strong>New application mark.</strong> The flint-and-spark symbol stands on its own with no background tile, and every platform icon is generated from it.</li>
+          <li><strong>Product record and roadmap.</strong> <code>PRODUCT.md</code> captures the product truth and <code>docs/roadmap.md</code> the next releases.</li>
         </ul>
         <h3>Changed</h3>
         <ul>
-          <li>The interface ships in English only. The catalogue and runtime stay in place, and the language settings are no longer offered.</li>
+          <li><strong>One home per action.</strong> The title bar no longer repeats menu and palette actions, the terminal keeps a single new-session control, and the explorer header only appears when a folder is open.</li>
+          <li><strong>The explorer earns its place.</strong> With no folder open it lists recent files and workspaces instead of an empty tree.</li>
+          <li><strong>Monochrome file icons by default.</strong> The coloured icon sets remain available in settings.</li>
+          <li><strong>One control system everywhere:</strong> the same button heights, header rhythm, tab style, menu, CodeMirror panels, scrollbars and focus rings.</li>
+          <li>The dead "minimal toolbar" setting is gone, and the mint accent of the retired theme migrates to the new ember default; a deliberately chosen accent is kept.</li>
         </ul>
-        <h3>Security</h3>
+        <h3>Fixed</h3>
         <ul>
-          <li>The plugin runtime, which could run editor code with full bridge access, is no longer installed or executed.</li>
-        </ul>
-        <h3>Not changed</h3>
-        <ul>
-          <li>Run File still only saves, then runs. It never stops an active process.</li>
+          <li><strong>The terminal tells the PTY its size</strong>, so full-screen programs get the right window.</li>
+          <li><strong>Deleting or renaming a symbolic link acts on the link</strong>, never on the tree it points to.</li>
+          <li><strong>Native panics are written to the log</strong> before a release build aborts.</li>
+          <li><strong>A corrupt settings, session or recent file is preserved</strong> as <code>.corrupt-&lt;stamp&gt;</code> instead of being overwritten by the next save.</li>
+          <li><strong>The run process tree is stopped when the app exits.</strong></li>
+          <li><strong>Rename Symbol and code actions apply the language server's edits</strong> instead of only jumping to the first one.</li>
+          <li>Documentation now describes the real PTY terminal and the registered shortcuts.</li>
         </ul>
         <h3>Verification</h3>
         <ul>
-          <li>The full frontend gate and Rust checks pass before the installers are built.</li>
+          <li>144 renderer unit tests and 29 Rust tests pass; the full frontend gate and Rust checks are green before installers are built.</li>
         </ul>
         <p style="margin-top:var(--space-4);">
           <a href="downloads.html" class="btn btn-primary" data-download="primary">Download 1.8.0</a>
