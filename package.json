@@ -39,7 +39,7 @@
     "prettier": "^3.10.2",
     "rolldown": "^1.4.0",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.4"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
