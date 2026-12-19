@@ -804,7 +804,11 @@ fn fs_rename_blocking(from: &str, to: &str) -> Result<(), String> {
         .map(|metadata| metadata.file_type().is_symlink())
         .unwrap_or(false);
     // Canonical paths keep watcher keys and the renderer's tab paths in sync.
-    let from = if is_link { from.to_string() } else { canonical_existing(from) };
+    let from = if is_link {
+        from.to_string()
+    } else {
+        canonical_existing(from)
+    };
     let to = canonical_target(to);
     // `exists()` follows links, so a dangling symlink at the destination would
     // be silently replaced. Check the entry itself.
