@@ -254,14 +254,26 @@ textarea:focus {
 
 .window-controls {
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  gap: 6px;
   height: 100%;
+  padding: 0 8px;
 }
 
+/* Round window buttons, like the other desktop apps on every platform. */
 .titlebar .window-control {
-  width: 42px;
-  height: 100%;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--fg-dim);
+  background: var(--bg-hover);
+}
+
+.titlebar .window-control:hover:not(:disabled) {
+  background: var(--bg-active);
+  color: var(--fg-bright);
 }
 
 .titlebar .window-control.close:hover:not(:disabled) {

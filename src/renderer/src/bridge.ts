@@ -210,7 +210,7 @@ export function createApi(): FlintQodeApi {
     info: (): Promise<AppInfo> => {
       if (!isTauri()) {
         return Promise.resolve({
-          version: '1.8.2',
+          version: '1.8.3',
           build: 'dev',
           commit: 'browser',
           tauri: 'browser preview',

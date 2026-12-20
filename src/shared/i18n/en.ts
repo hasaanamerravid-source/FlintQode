@@ -71,6 +71,8 @@ export const en = {
   'common.noneFound': 'Nothing found',
   'common.optional': 'optional',
   'common.required': 'required',
+  'dialog.closeUnsavedMessage': 'Some files could not be saved. Close the window anyway and discard those changes?',
+  'dialog.discardAndClose': 'Discard and close',
   'common.unsavedChanges': 'You have unsaved changes.',
   'common.filter': 'Filter',
   'common.showAll': 'Show all',

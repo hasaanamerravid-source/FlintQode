@@ -25,6 +25,7 @@ import { AboutDialog } from './components/AboutDialog'
 import { WelcomeDialog } from './components/WelcomeDialog'
 import { Toasts } from './components/Toasts'
 import { PromptHost } from './components/PromptHost'
+import { useUiStore } from './store/ui'
 import { registerBuiltinCommands } from './core/builtinCommands'
 import { saveTargetOnBlur } from './core/saveBehavior'
 import { buildShortcutLookup, getShortcutMap, handledByMenu, onCommandsChanged, runCommand } from './core/commands'
@@ -100,16 +101,33 @@ export default function App(): JSX.Element {
       const state = useAppStore.getState()
       if (!state.tabs.some((tab) => tab.dirty)) return false
       void (async () => {
-        await state.saveAll()
+        // Closing must always end somewhere: save, and when something still
+        // cannot be saved, ask once whether to discard it. A swallowed error
+        // here used to leave the window open with no way out but the process
+        // manager.
+        try {
+          await state.saveAll()
+        } catch (error) {
+          console.warn('[flintqode] close: saving failed', error)
+        }
         const after = useAppStore.getState()
         if (after.tabs.some((tab) => tab.dirty)) {
-          after.toast(t('common.unsavedChanges'), 'error')
-          return
+          const discard = await useUiStore.getState().askConfirm({
+            title: t('common.unsavedChanges'),
+            message: t('dialog.closeUnsavedMessage'),
+            confirmLabel: t('dialog.discardAndClose'),
+          })
+          if (!discard) return
         }
-        await after.persistSession()
-        await after.saveCrashTrail()
-        await after.saveSettings()
-        window.api.win.destroy()
+        try {
+          await after.persistSession()
+          await after.saveCrashTrail()
+          await after.saveSettings()
+        } catch (error) {
+          console.warn('[flintqode] close: cleanup failed', error)
+        } finally {
+          window.api.win.destroy()
+        }
       })()
       return true
     })

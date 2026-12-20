@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.3] - 2026-12-20
+
+### Fixed
+- **The window always closes.** With an unsaved tab, the close handler could wait forever on a save that failed or a cancelled dialog, leaving no way out but the process manager. Closing now saves, asks once if something cannot be saved, and then always closes.
+- The three window buttons follow the desktop convention: round, with the close button turning red on hover.
+
 ## [1.8.2] - 2026-12-20
 
 A dead-code and dead-control pass.

@@ -7,11 +7,16 @@
  * class names and geometry are untouched.
  * ------------------------------------------------------------------ */
 
-/* This world is drawn with rules: no corner is ever rounded. */
-:root *,
-:root *::before,
-:root *::after {
+/* This world is drawn with rules: no corner is ever rounded - except the
+   window controls, which follow the desktop convention of round buttons. */
+:root *:not(.window-control),
+:root *:not(.window-control)::before,
+:root *:not(.window-control)::after {
   border-radius: 0 !important;
+}
+
+.window-control {
+  border-radius: 50% !important;
 }
 
 :root,
