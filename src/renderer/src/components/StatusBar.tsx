@@ -201,11 +201,7 @@ export function StatusBar(): JSX.Element {
         {t('status.charsCount', { count: status().totalChars })}
       </span>
       <Show when={gitBranch()}>
-        <span
-          class="stat"
-          title={t('status.gitBranch', { branch: gitBranch() })}
-          onClick={() => void window.api.git?.log(tab()?.path ?? '', 10).catch(() => undefined)}
-        >
+        <span class="stat" title={t('status.gitBranch', { branch: gitBranch() })}>
           ⏪ {gitBranch()}
           <Show when={gitDirty()}>{' ●'}</Show>
         </span>

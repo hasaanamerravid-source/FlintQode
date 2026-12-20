@@ -7,6 +7,7 @@ import { useAppStore } from '../../store/app'
 import { appActions } from '../../state/solid'
 import { useT } from '../../core/i18n'
 import { FileIcon } from '../../components/FileIcon'
+import { Icon } from '../../components/Icons'
 
 /** A lookup that lowercases each entry name at most once, even across queries. */
 export function createLowercaseNameLookup(): (entry: DirEntry) => string {
@@ -198,21 +199,32 @@ export function ExplorerView(): JSX.Element {
         </span>
         <Show when={root()}>
           <span class="bar-actions">
-            <button class="icon-btn" title={t('panel.filesChangeFolder')} onClick={() => void chooseFolder(false)}>
-              ⤓
+            <button
+              class="icon-btn"
+              title={t('panel.filesChangeFolder')}
+              aria-label={t('panel.filesChangeFolder')}
+              onClick={() => void chooseFolder(false)}
+            >
+              <Icon name="folder" size={14} />
             </button>
-            <button class="icon-btn" title={t('panel.filesAddFolder')} onClick={() => void chooseFolder(true)}>
-              +
+            <button
+              class="icon-btn"
+              title={t('panel.filesAddFolder')}
+              aria-label={t('panel.filesAddFolder')}
+              onClick={() => void chooseFolder(true)}
+            >
+              <Icon name="newFile" size={14} />
             </button>
             <button
               class="icon-btn"
               title={t('panel.filesRefresh')}
+              aria-label={t('panel.filesRefresh')}
               onClick={() => {
                 const current = root()
                 if (current) reload(current, 'root')
               }}
             >
-              ⟳
+              <Icon name="refresh" size={14} />
             </button>
           </span>
         </Show>

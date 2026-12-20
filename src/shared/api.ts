@@ -207,13 +207,6 @@ export interface FlintQodeApi {
     run(filePath: string): Promise<string | null>
   }
 
-  menu: {
-    setRecent(paths: string[]): Promise<boolean>
-    setProfile(profile: string): Promise<boolean>
-    setKeybindings(bindings: Record<string, string>): Promise<boolean>
-    accelerators(): Promise<string[]>
-  }
-
   run: {
     start(filePath: string, language: string, toolchain?: Record<string, string>): Promise<boolean>
     stop(): Promise<boolean>
@@ -268,7 +261,6 @@ export interface FlintQodeApi {
 
   win: {
     newWindow(): Promise<boolean>
-    setMenuBar(visible: boolean): Promise<boolean>
     minimize(): void
     toggleMaximize(): void
     close(): void
@@ -283,12 +275,9 @@ export interface FlintQodeApi {
     getZoom(): Promise<number>
     setZoom(factor: number): Promise<boolean>
     setTitle(title: string): void
-    setTheme(color: string): void
     onMaximizeChange(cb: (maximized: boolean) => void): () => void
   }
 
-  onCommand(cb: (id: string, payload?: unknown) => void): () => void
-  onMenuAccelerators(cb: (commands: string[]) => void): () => void
   onOpenFiles(cb: (paths: string[]) => void): () => void
 
   /** Native files dropped onto the window (Tauri gives real paths). */

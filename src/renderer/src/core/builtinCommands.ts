@@ -1212,8 +1212,9 @@ export const builtinCommands: Command[] = [
       const id = String(payload ?? '')
       const tab = activeTab()
       if (!tab?.path || !id) return
-      const payloadFile = await window.api.fs.readFile(tab.path)
-      await window.api.fs.writeFile(tab.path, payloadFile.content, id, tab.eol)
+      // Convert the buffer, not the file on disk: unsaved edits must survive.
+      const content = getEditor(tab.id)?.getContent() ?? tab.content
+      await window.api.fs.writeFile(tab.path, content, id, tab.eol)
       store().updateTab(tab.id, { encoding: id })
       store().toast(`Converted to ${id}`, 'success')
     },

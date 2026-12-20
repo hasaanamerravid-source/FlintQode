@@ -8,6 +8,7 @@ import { AppLogo } from './AppLogo'
 import { Icon } from './Icons'
 import { FileIcon } from './FileIcon'
 import { useT } from '../core/i18n'
+import { isTauri } from '../bridge'
 import { useActiveTabId, useSettings, useTabs } from '../state/solid'
 
 export function TitleBar(): JSX.Element {
@@ -21,6 +22,10 @@ export function TitleBar(): JSX.Element {
   // macOS draws its own traffic lights; the custom Windows/Linux controls are
   // hidden and the bar leaves room for them.
   const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent)
+  // The window buttons only exist when a native window does. In the browser
+  // preview they are disabled instead of silently doing nothing.
+  const native = isTauri()
+  const controlTitle = (label: string): string => (native ? label : `${label} - available in the desktop app`)
   let listRef: HTMLDivElement | undefined
 
   /** Show a tab and give it the keyboard focus. */
@@ -127,8 +132,9 @@ export function TitleBar(): JSX.Element {
         <div class="window-controls">
           <button
             class="window-control"
-            title={t('a11y.minimize')}
+            title={controlTitle(t('a11y.minimize'))}
             aria-label={t('a11y.minimize')}
+            disabled={!native}
             onClick={() => window.api.win.minimize()}
           >
             <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
@@ -137,8 +143,9 @@ export function TitleBar(): JSX.Element {
           </button>
           <button
             class="window-control"
-            title={maximized() ? t('a11y.restore') : t('a11y.maximize')}
+            title={controlTitle(maximized() ? t('a11y.restore') : t('a11y.maximize'))}
             aria-label={maximized() ? t('a11y.restore') : t('a11y.maximize')}
+            disabled={!native}
             onClick={() => window.api.win.toggleMaximize()}
           >
             <Show
@@ -157,8 +164,9 @@ export function TitleBar(): JSX.Element {
           </button>
           <button
             class="window-control close"
-            title={t('a11y.closeWindow')}
+            title={controlTitle(t('a11y.closeWindow'))}
             aria-label={t('a11y.closeWindow')}
+            disabled={!native}
             onClick={() => window.api.win.close()}
           >
             <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
