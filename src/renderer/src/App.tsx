@@ -28,6 +28,7 @@ import { PromptHost } from './components/PromptHost'
 import { useUiStore } from './store/ui'
 import { registerBuiltinCommands } from './core/builtinCommands'
 import { saveTargetOnBlur } from './core/saveBehavior'
+import { runCloseFlow } from './core/closeFlow'
 import { buildShortcutLookup, getShortcutMap, handledByMenu, onCommandsChanged, runCommand } from './core/commands'
 import { useStatusStore } from './store/status'
 import { applyAppearance } from './core/appearance'
@@ -96,39 +97,42 @@ export default function App(): JSX.Element {
   /* ---------------------------- bootstrap --------------------------- */
   onSettled(() => {
     // Ask the renderer before the window is torn down. Unsaved buffers are
-    // saved first; if a save is cancelled or fails, the close is aborted.
+    // saved first; if a save is cancelled, fails or hangs, ask once and then
+    // destroy the window through the native shell.
+    let closing = false
     const stopClose = window.api.win.onCloseRequested(() => {
       const state = useAppStore.getState()
       if (!state.tabs.some((tab) => tab.dirty)) return false
-      void (async () => {
-        // Closing must always end somewhere: save, and when something still
-        // cannot be saved, ask once whether to discard it. A swallowed error
-        // here used to leave the window open with no way out but the process
-        // manager.
-        try {
-          await state.saveAll()
-        } catch (error) {
-          console.warn('[flintqode] close: saving failed', error)
-        }
-        const after = useAppStore.getState()
-        if (after.tabs.some((tab) => tab.dirty)) {
-          const discard = await useUiStore.getState().askConfirm({
-            title: t('common.unsavedChanges'),
-            message: t('dialog.closeUnsavedMessage'),
-            confirmLabel: t('dialog.discardAndClose'),
-          })
-          if (!discard) return
-        }
-        try {
+      if (closing) return true
+      closing = true
+      void runCloseFlow({
+        hasDirty: () => useAppStore.getState().tabs.some((tab) => tab.dirty),
+        saveAll: () => useAppStore.getState().saveAll(),
+        cleanup: async () => {
+          const after = useAppStore.getState()
           await after.persistSession()
           await after.saveCrashTrail()
           await after.saveSettings()
-        } catch (error) {
-          console.warn('[flintqode] close: cleanup failed', error)
-        } finally {
-          window.api.win.destroy()
+        },
+        confirmDiscard: () =>
+          useUiStore.getState().askConfirm({
+            title: t('common.unsavedChanges'),
+            message: t('dialog.closeUnsavedMessage'),
+            confirmLabel: t('dialog.discardAndClose'),
+          }),
+        destroy: () => window.api.win.destroy(),
+        onError: (stage, error) => console.warn(`[flintqode] close: ${stage} failed`, error),
+      }).then((result) => {
+        if (result === 'cancelled') {
+          closing = false
+          return
         }
-      })()
+        // If the native destroy was somehow refused, allow another attempt
+        // instead of keeping the close handler latched forever.
+        window.setTimeout(() => {
+          closing = false
+        }, 1200)
+      })
       return true
     })
     void appActions().init()

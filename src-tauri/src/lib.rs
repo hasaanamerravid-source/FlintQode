@@ -57,6 +57,15 @@ fn win_close(window: tauri::WebviewWindow) -> Result<(), String> {
     window.close().map_err(|error| error.to_string())
 }
 
+/// Destroy the window from the native side. The renderer calls this only
+/// after the unsaved-changes prompt is settled; unlike the webview `destroy()`
+/// API it needs no extra capability grant, so a close can never be blocked by
+/// missing permissions.
+#[tauri::command]
+fn win_destroy(window: tauri::WebviewWindow) -> Result<(), String> {
+    window.destroy().map_err(|error| error.to_string())
+}
+
 #[tauri::command]
 fn win_is_maximized(window: tauri::WebviewWindow) -> Result<bool, String> {
     window.is_maximized().map_err(|error| error.to_string())
@@ -211,6 +220,7 @@ pub fn run() {
             win_minimize,
             win_toggle_maximize,
             win_close,
+            win_destroy,
             win_is_maximized,
             open_files_pending,
         ])

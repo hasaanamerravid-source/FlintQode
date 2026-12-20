@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.4] - 2026-12-20
+
+### Fixed
+- **The window closes for real.** Destroying a dirty window relied on a Tauri window permission that was not granted, so "Discard and close" rejected silently and left the app open. Destroying now goes through a native `win_destroy` command (the permission is granted as a fallback), and the close sequence is a tested flow with a single in-flight close, bounded save and cleanup timeouts, and a guaranteed destroy after the prompt.
+
+### Added
+- Purposeful terminal-like motion: the active tab cursor settles in once, overlays, palette, menu, toasts, dock and sidebar enter from their edge with opacity and transform, and controls give quick press and hover feedback.
+- Motion stops for reduced-motion preferences and power-save mode.
+
+### Changed
+- Text buttons inside dialogs and the compare toolbar size to their label instead of being squeezed into a square icon button.
+- Tab close controls stay visible on touch screens, where there is no hover to reveal them.
+
 ## [1.8.3] - 2026-12-20
 
 ### Fixed

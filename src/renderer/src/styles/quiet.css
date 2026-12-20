@@ -1,11 +1,23 @@
 /* ------------------------------------------------------------------ *
- * FlintQode - stillness
+ * FlintQode - Quiet Terminal motion
  *
- * Loaded last. This world is static by design: no glass, no gradients,
- * no shadows, no motion. Only the CodeMirror caret and the terminal
- * cursor keep animating, because they carry an editing cue. Component
- * class names and geometry are untouched.
+ * Loaded last. The world stays still in its surfaces: no glass, no
+ * gradients, no shadows, square corners (except the round window
+ * controls). Motion is purposeful and terminal-like: quick state
+ * feedback, a cursor that settles onto the active tab, and overlays that
+ * enter from the edge they belong to. Only opacity, colour and transform
+ * animate; nothing moves on a timer or loops.
  * ------------------------------------------------------------------ */
+
+:root {
+  /* Strong ease-out for feedback, a steeper drawer curve for panels. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease: var(--ease-out);
+  --dur-press: 100ms;
+  --dur-ui: 140ms;
+  --dur-enter: 180ms;
+}
 
 /* This world is drawn with rules: no corner is ever rounded - except the
    window controls, which follow the desktop convention of round buttons. */
@@ -19,8 +31,10 @@
   border-radius: 50% !important;
 }
 
+/* Surfaces stay flat and opaque. Motion below uses colour, opacity and
+   transform only, so none of these ever need a compositor effect. */
 :root,
-:root *:not(.cm-cursor):not(.cm-cursorLayer):not(.xterm-cursor),
+:root *,
 :root *::before,
 :root *::after {
   background-image: none !important;
@@ -28,8 +42,6 @@
   backdrop-filter: none !important;
   box-shadow: none !important;
   text-shadow: none !important;
-  animation: none !important;
-  transition: none !important;
   will-change: auto !important;
 }
 
@@ -50,4 +62,255 @@
 /* Keep the indent guides: CodeMirror draws them with a left border. */
 .cm-indent-guides {
   border-left: 1px solid var(--border-strong, #3a3731) !important;
+}
+
+/* ------------------------------------------------------------------ *
+ * Motion
+ * ------------------------------------------------------------------ */
+
+@keyframes fq-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fq-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fq-palette-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fq-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fq-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fq-drawer-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fq-drawer-left {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* The active-tab block is a terminal cursor: it snaps in and settles once. */
+@keyframes fq-cursor-in {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+  55% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+/* --------------------------- controls ----------------------------- */
+
+button,
+input,
+select,
+textarea {
+  transition:
+    background-color var(--dur-press) var(--ease-out),
+    color var(--dur-press) var(--ease-out),
+    border-color var(--dur-press) var(--ease-out),
+    opacity var(--dur-press) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+.panel-item,
+.explorer-row,
+.outline-item,
+.problem-row,
+.run-entry,
+.palette-item,
+.settings-tab,
+.sidebar-tab,
+.bottom-tab,
+.workbench-dock-tab,
+.workbench-rail-item,
+.activity-item,
+.tab,
+.titlebar-tab,
+.plugin-card,
+.theme-card,
+.extension-card,
+.syntax-color-row,
+.main-menu-item,
+.main-menu-section,
+.terminal-idle-start,
+.explorer-idle-open,
+.tab-close,
+.terminal-tab-close,
+.workbench-sidebar-resizer,
+.workbench-dock-resizer,
+.split-divider {
+  transition:
+    background-color var(--dur-ui) var(--ease-out),
+    color var(--dur-ui) var(--ease-out),
+    border-color var(--dur-ui) var(--ease-out),
+    opacity var(--dur-ui) var(--ease-out),
+    transform var(--dur-ui) var(--ease-out);
+}
+
+.workbench-dock-resizer::before {
+  transition: background-color var(--dur-ui) var(--ease-out);
+}
+
+/* A press is a single pixel, like a key going down. */
+.btn:active,
+.panel-button:active,
+.welcome-action:active,
+.main-menu-item:active,
+.terminal-idle-start:active,
+.explorer-idle-open:active,
+button.icon-btn:active,
+.tb-btn:active,
+.main-menu-button:active,
+.window-control:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Text actions are wider than a square icon button. The header close
+   button stays square; everything with a word in it grows to fit. */
+.modal .icon-btn,
+.compare-view .icon-btn {
+  width: auto;
+  min-width: 28px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.modal-header .icon-btn {
+  width: 28px;
+  padding: 0;
+}
+
+@media (hover: none) {
+  /* Touch has no hover to reveal the close control. */
+  .tab-close,
+  .terminal-tab-close {
+    opacity: 1;
+  }
+
+  .theme-card:hover,
+  .plugin-card:hover {
+    transform: none;
+  }
+}
+
+/* --------------------------- entrances ---------------------------- */
+
+.modal-backdrop,
+.overlay,
+.palette-backdrop,
+.drag-overlay {
+  animation: fq-fade-in var(--dur-ui) var(--ease-out) backwards;
+}
+
+.modal {
+  animation: fq-modal-in var(--dur-enter) var(--ease-out) backwards;
+}
+
+.palette {
+  animation: fq-palette-in var(--dur-enter) var(--ease-out) backwards;
+}
+
+.toast {
+  animation: fq-toast-in var(--dur-enter) var(--ease-out) backwards;
+}
+
+.main-menu-panel,
+.main-menu-submenu {
+  animation: fq-menu-in var(--dur-ui) var(--ease-out) backwards;
+}
+
+.workbench-dock {
+  animation: fq-drawer-up 200ms var(--ease-drawer) backwards;
+}
+
+.workbench-sidebar {
+  animation: fq-drawer-left var(--dur-enter) var(--ease-drawer) backwards;
+}
+
+.workbench-sidebar-content > .panel,
+.workbench-dock-body > .panel {
+  animation: fq-fade-in var(--dur-ui) var(--ease-out) backwards;
+}
+
+.titlebar-tab.active::before,
+.tab.active::before {
+  transform-origin: center;
+  animation: fq-cursor-in var(--dur-enter) var(--ease-out) backwards;
+}
+
+/* ------------------------ reduced motion -------------------------- */
+
+/* People who ask their system for less movement get none; the setting
+   "Animations" and power-save mode do the same for everybody else. */
+@media (prefers-reduced-motion: reduce) {
+  :root *,
+  :root *::before,
+  :root *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

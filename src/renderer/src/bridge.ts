@@ -210,7 +210,7 @@ export function createApi(): FlintQodeApi {
     info: (): Promise<AppInfo> => {
       if (!isTauri()) {
         return Promise.resolve({
-          version: '1.8.3',
+          version: '1.8.4',
           build: 'dev',
           commit: 'browser',
           tauri: 'browser preview',
@@ -397,9 +397,15 @@ export function createApi(): FlintQodeApi {
         void call<void>('win_close').catch((error) => console.warn('[flintqode] close failed', error))
       },
       destroy: () => {
-        const win = currentWindow()
-        if (!win) return
-        void win.destroy().catch((error) => console.warn('[flintqode] destroy failed', error))
+        if (!isTauri()) return
+        // Native destroy first: it is not gated on a webview capability and
+        // therefore cannot leave a closing window stuck open.
+        void call<void>('win_destroy').catch((error) => {
+          console.warn('[flintqode] native destroy failed, falling back', error)
+          const win = currentWindow()
+          if (!win) return
+          void win.destroy().catch((fallbackError) => console.warn('[flintqode] destroy failed', fallbackError))
+        })
       },
       onCloseRequested: (cb) => {
         const win = currentWindow()
