@@ -28,11 +28,12 @@ function ViewSwitcher(props: { view: string; onChange: (v: 'source' | 'preview' 
     { id: 'preview', label: 'Preview' },
   ]
   return (
-    <div style={{ display: 'flex', gap: '2px', padding: '2px 6px', background: 'var(--bg-elevated)' }}>
+    <div class="view-switch">
       <For each={options}>
         {(o) => (
           <button
-            class={['tb-btn', { active: props.view === o.id }]}
+            class={['chip', { active: props.view === o.id }]}
+            aria-pressed={props.view === o.id ? 'true' : 'false'}
             onClick={() => props.onChange(o.id)}
             title={`${o.label} view`}
           >

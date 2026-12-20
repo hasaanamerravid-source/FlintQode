@@ -210,7 +210,7 @@ export function createApi(): FlintQodeApi {
     info: (): Promise<AppInfo> => {
       if (!isTauri()) {
         return Promise.resolve({
-          version: '1.8.1',
+          version: '1.8.2',
           build: 'dev',
           commit: 'browser',
           tauri: 'browser preview',
@@ -342,15 +342,6 @@ export function createApi(): FlintQodeApi {
       run: (filePath: string) => call<string | null>('shell_run', { filePath }),
     },
 
-    menu: {
-      // The native menu bar is gone. The in-app menu and the command palette
-      // own these actions now, so the calls stay successful no-ops.
-      setRecent: async () => true,
-      setProfile: async () => true,
-      setKeybindings: async () => true,
-      accelerators: async () => [],
-    },
-
     run: {
       start: (filePath: string, language: string, toolchain?: Record<string, string>) =>
         call<boolean>('run_start', { request: { filePath, language, toolchain: toolchain ?? {} } }),
@@ -394,7 +385,6 @@ export function createApi(): FlintQodeApi {
 
     win: {
       newWindow: () => call<boolean>('win_new_window'),
-      setMenuBar: async () => true,
       minimize: () => {
         void call<void>('win_minimize').catch((error) => console.warn('[flintqode] minimize failed', error))
       },
@@ -452,11 +442,6 @@ export function createApi(): FlintQodeApi {
         const win = currentWindow()
         if (win) void win.setTitle(title).catch((error) => console.warn('[flintqode] setTitle failed', error))
       },
-      setTheme: (_color: string) => {
-        // The webview paints the whole window, including the frame, so there
-        // is no native colour to update. The CSS `data-theme` attribute handles
-        // the visual theme; this call is kept for API compatibility.
-      },
       onMaximizeChange: (cb: (maximized: boolean) => void) => {
         let disposed = false
         let last: boolean | null = null
@@ -503,11 +488,6 @@ export function createApi(): FlintQodeApi {
         call<string>('app_download_update', { url, dest, sha256 }),
       installUpdate: (path: string, sha256: string) => call<string>('app_install_update', { path, sha256 }),
     },
-
-    onCommand: (cb: (id: string, payload?: unknown) => void) =>
-      subscribe<{ id: string; payload?: unknown }>('menu:command', (event) => cb(event.id, event.payload)),
-
-    onMenuAccelerators: (cb: (commands: string[]) => void) => subscribe<string[]>('menu:accelerators', cb),
 
     onOpenFiles: (cb: (paths: string[]) => void) => {
       const stop = subscribe<string[]>('flintqode:open-files', cb)

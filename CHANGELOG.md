@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.2] - 2026-12-20
+
+A dead-code and dead-control pass.
+
+### Fixed
+- Window controls in the browser preview are disabled with a reason instead of silently doing nothing.
+- Converting a file's encoding uses the editor buffer, so unsaved edits are no longer replaced by the file on disk.
+- The zoom-in chord also matches when the platform reports `=` with Shift held.
+- The Markdown view switcher and the compare mode buttons no longer overlap their own labels.
+- The explorer header uses real icons instead of text glyphs.
+- The status bar branch no longer runs a git command whose result is discarded.
+
+### Removed
+- The never-emitted native menu events (`menu:command`, `menu:accelerators`) and the no-op menu bridge (`setRecent`, `setProfile`, `setKeybindings`, `accelerators`, `setMenuBar`, `setTheme`).
+
 ## [1.8.1] - 2026-12-19
 
 A usability fix release for the Quiet Terminal interface.

@@ -264,9 +264,21 @@ textarea:focus {
   color: var(--fg-dim);
 }
 
-.titlebar .window-control.close:hover {
+.titlebar .window-control.close:hover:not(:disabled) {
   background: var(--danger);
   color: var(--accent-contrast);
+}
+
+.window-control:disabled,
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.window-control:disabled:hover,
+.icon-btn:disabled:hover {
+  background: transparent;
+  color: var(--fg-muted);
 }
 
 /* Tabs: plain words. The active file is marked by a terminal cursor block. */
@@ -578,6 +590,13 @@ textarea:focus {
 
 .panel-button:disabled {
   opacity: 0.4;
+}
+
+.view-switch {
+  display: flex;
+  gap: 4px;
+  padding: 2px 8px;
+  background: transparent;
 }
 
 /* An empty terminal says one thing and offers one action. */

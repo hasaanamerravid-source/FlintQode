@@ -315,12 +315,18 @@ export function CompareView(props: CompareViewProps): JSX.Element {
         </span>
         <span class="compare-spacer" />
         <div class="compare-group">
-          <button type="button" class={['icon-btn', { active: mode() === 'split' }]} onClick={() => setMode('split')}>
+          <button
+            type="button"
+            class={['chip', { active: mode() === 'split' }]}
+            aria-pressed={mode() === 'split' ? 'true' : 'false'}
+            onClick={() => setMode('split')}
+          >
             Split
           </button>
           <button
             type="button"
-            class={['icon-btn', { active: mode() === 'unified' }]}
+            class={['chip', { active: mode() === 'unified' }]}
+            aria-pressed={mode() === 'unified' ? 'true' : 'false'}
             onClick={() => setMode('unified')}
           >
             Unified

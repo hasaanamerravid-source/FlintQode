@@ -27,14 +27,7 @@ import { Toasts } from './components/Toasts'
 import { PromptHost } from './components/PromptHost'
 import { registerBuiltinCommands } from './core/builtinCommands'
 import { saveTargetOnBlur } from './core/saveBehavior'
-import {
-  buildShortcutLookup,
-  getShortcutMap,
-  handledByMenu,
-  onCommandsChanged,
-  runCommand,
-  setMenuAccelerators,
-} from './core/commands'
+import { buildShortcutLookup, getShortcutMap, handledByMenu, onCommandsChanged, runCommand } from './core/commands'
 import { useStatusStore } from './store/status'
 import { applyAppearance } from './core/appearance'
 import { applyDocumentLocale, useT } from './core/i18n'
@@ -126,17 +119,10 @@ export default function App(): JSX.Element {
     void window.api.info().then((info) => {
       setUserDataFolder(info.userData)
     })
-    // The native menu handles some of the keys itself.
-    void window.api.menu
-      .accelerators()
-      .then(setMenuAccelerators)
-      .catch(() => undefined)
-    const stop = window.api.onMenuAccelerators(setMenuAccelerators)
     const stopCommands = onCommandsChanged(() => rebuildShortcutLookup(readKeybindingsSync()))
     rebuildShortcutLookup(readKeybindingsSync())
     return () => {
       stopClose()
-      stop()
       stopCommands()
     }
   })
@@ -177,7 +163,6 @@ export default function App(): JSX.Element {
         const resolved = theme === 'system' ? (prefersDark ? 'dark' : 'light') : theme
         root.setAttribute('data-theme', resolved)
         root.setAttribute('data-direction', direction)
-        window.api.win.setTheme(resolved === 'dark' ? '#1e1e28' : '#f6f8fa')
       }
       apply()
       const media = window.matchMedia('(prefers-color-scheme: dark)')
@@ -207,14 +192,6 @@ export default function App(): JSX.Element {
     })
   })
 
-  /* --------------------------- native menu --------------------------- */
-  createEffect(
-    () => settings().profile,
-    (profile) => {
-      void window.api.menu.setProfile(profile)
-    },
-  )
-
   /* --------------------------- window title ------------------------- */
   createEffect(
     () => {
@@ -223,20 +200,6 @@ export default function App(): JSX.Element {
     },
     (name) => {
       window.api.win.setTitle(`${name} — FlintQode`)
-    },
-  )
-
-  /* ------------------------ native menu commands -------------------- */
-  onSettled(() => {
-    return window.api.onCommand((id, payload) => {
-      void runCommand(id, payload)
-    })
-  })
-
-  createEffect(
-    () => settings().recentFiles,
-    (recentFiles) => {
-      void window.api.menu.setRecent(recentFiles)
     },
   )
 

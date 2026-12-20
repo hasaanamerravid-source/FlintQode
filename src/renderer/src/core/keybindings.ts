@@ -133,9 +133,10 @@ export function shortcutOf(event: KeyboardEvent): string {
   const parts: string[] = []
   // Cmd on macOS stands in for Ctrl: every command is written once.
   if (event.ctrlKey || event.metaKey) parts.push('ctrl')
-  // "+" is Shift+= on most layouts. The shift belongs to the character, not
-  // to the shortcut, so Ctrl++ and Ctrl+= produce the same chord.
-  const plus = event.key === '+'
+  // "+" is Shift+= on most layouts, and with Ctrl held some engines report
+  // "=" even when Shift is down. The shift belongs to the character, not to
+  // the shortcut, so every spelling produces the same chord.
+  const plus = event.key === '+' || event.key === '='
   if (event.shiftKey && !plus) parts.push('shift')
   if (event.altKey) parts.push('alt')
   parts.push(plus ? '=' : normalizeKeyName(event.key))
@@ -243,14 +244,6 @@ export async function readKeybindings(): Promise<Keybindings> {
 export async function writeKeybindings(bindings: Keybindings): Promise<void> {
   const text = `${JSON.stringify(bindings, null, 2)}\n`
   await window.api.fs.writeTextFile(keybindingsPath(), text)
-  // The native menu has to know: a command that the user has bound to
-  // another key loses its accelerator, otherwise the menu would swallow the
-  // key before the renderer ever sees it.
-  try {
-    await window.api.menu.setKeybindings(bindings)
-  } catch {
-    /* the menu is a nice-to-have, the shortcuts work without it */
-  }
 }
 
 /** The keybindings that are in use right now. */
