@@ -231,6 +231,8 @@ export interface FlintQodeApi {
   git: {
     status(path: string): Promise<GitStatus>
     diff(path: string): Promise<string>
+    /** The committed text of `path`; `null` when it is untracked or HEAD is unborn. */
+    headContent(path: string): Promise<string | null>
     log(path: string, limit?: number): Promise<string[]>
     blame(path: string): Promise<string[]>
     commit(cwd: string, message: string): Promise<string>

@@ -219,6 +219,41 @@ fn git_diff_blocking(path: &str) -> Result<String, String> {
         .ok_or_else(|| "No diff available".to_string())
 }
 
+/// The committed (HEAD) text of a file, or `None` when the file has no
+/// committed version yet (an untracked file or a repository without commits).
+/// The gutter needs this to diff the live buffer against HEAD instead of
+/// against the last save on disk.
+#[tauri::command]
+pub async fn git_head_content(path: String) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || git_head_content_blocking(&path))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+fn git_head_content_blocking(path: &str) -> Result<Option<String>, String> {
+    let root = repo_root(path);
+    let inside = git_run(&root, &["rev-parse", "--is-inside-work-tree"])
+        .is_some_and(|value| value == "true");
+    if !inside {
+        return Err("Not a git repository".to_string());
+    }
+    let rel = relative_to(&root, path);
+    let spec = format!("HEAD:{rel}");
+    let output = git_command()
+        .args(["show", &spec])
+        .current_dir(&root)
+        .output()
+        .map_err(|error| error.to_string())?;
+    if !output.status.success() {
+        // An untracked file or an unborn HEAD has no committed version. The
+        // caller uses an empty base, so every line shows as added.
+        return Ok(None);
+    }
+    // Keep the exact bytes (including the final newline) so the line diff
+    // stays aligned with the editor buffer.
+    Ok(Some(String::from_utf8_lossy(&output.stdout).to_string()))
+}
+
 #[tauri::command]
 pub async fn git_log(path: String, limit: u32) -> Result<Vec<String>, String> {
     tauri::async_runtime::spawn_blocking(move || git_log_blocking(&path, limit))

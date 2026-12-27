@@ -37,6 +37,28 @@ export function luminance(hex: string): number {
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
 }
 
+/**
+ * Pick the readable foreground for a solid accent fill. Both candidates are
+ * measured with the WCAG contrast formula instead of an arbitrary luminance
+ * cutoff: the old cutoff painted white on the orange accent (about 2.6:1).
+ */
+export function accentContrast(accent: string): string {
+  const dark = '#0b0d12'
+  const light = '#ffffff'
+  const background = luminance(accent)
+  const darkContrast = (background + 0.05) / (luminance(dark) + 0.05)
+  const lightContrast = (luminance(light) + 0.05) / (background + 0.05)
+  return darkContrast > lightContrast ? dark : light
+}
+
+/** Whether the settings currently resolve to the light colour world. */
+function settingsAreLight(theme: string | undefined): boolean {
+  if (theme === 'light') return true
+  if (theme === 'dark') return false
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+  return !window.matchMedia('(prefers-color-scheme: dark)').matches
+}
+
 export const DEFAULT_APPEARANCE: Appearance = {
   accentColor: '#ff7a1a',
   density: 'cozy',
@@ -54,7 +76,13 @@ export function applyAppearance(settings: Settings): void {
   if (a.accentColor?.toLowerCase() === '#68e0c8') a.accentColor = DEFAULT_APPEARANCE.accentColor
   // The interface is drawn with rules, not boxes: every corner is square.
   const radius = 0
-  const accent = /^#[0-9a-f]{3,8}$/i.test(a.accentColor) ? a.accentColor : DEFAULT_APPEARANCE.accentColor
+  let accent = /^#[0-9a-f]{3,8}$/i.test(a.accentColor) ? a.accentColor : DEFAULT_APPEARANCE.accentColor
+  // The default ember belongs to the dark world. On a light window its
+  // default is the burnt ember from the stylesheets, which has enough contrast
+  // against paper for both text and fills.
+  if (accent.toLowerCase() === DEFAULT_APPEARANCE.accentColor.toLowerCase() && settingsAreLight(settings.theme)) {
+    accent = '#c2410c'
+  }
 
   root.style.setProperty('--radius', `${radius}px`)
   root.style.setProperty('--radius-sm', `${Math.max(0, radius - 3)}px`)
@@ -62,7 +90,7 @@ export function applyAppearance(settings: Settings): void {
   root.style.setProperty('--accent', accent)
   root.style.setProperty('--accent-soft', hexToRgba(accent, 0.18))
   root.style.setProperty('--accent-softer', hexToRgba(accent, 0.1))
-  root.style.setProperty('--accent-contrast', luminance(accent) > 0.55 ? '#0b0d12' : '#ffffff')
+  root.style.setProperty('--accent-contrast', accentContrast(accent))
   // Power saver still reduces background work elsewhere in the application.
   const powerSave = settings.powerSave === true
   const uiScale = Math.min(1.25, Math.max(0.85, Number(settings.uiScale) || 1))

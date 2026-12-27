@@ -9,6 +9,7 @@ import { EditorView, ViewPlugin, ViewUpdate, Decoration, type DecorationSet } fr
 import type { Range } from '@codemirror/state'
 import type { Text } from '@codemirror/state'
 import type { Extension } from '@codemirror/state'
+import { createTwoFilesPatch } from 'diff'
 
 export const addedMarker = Decoration.line({ class: 'cm-git-added' })
 export const removedMarker = Decoration.line({ class: 'cm-git-removed' })
@@ -38,6 +39,18 @@ export function parseDiff(diff: string): Map<number, '+' | '-'> {
     }
   }
   return result
+}
+
+/**
+ * Build a unified diff of the committed text (`head`, or null for an
+ * untracked file / unborn HEAD) against the live editor buffer. The gutter is
+ * drawn from this, so markers follow every unsaved edit and never report the
+ * difference between the last save on disk and HEAD.
+ */
+export function diffAgainstHead(path: string, head: string | null | undefined, content: string): string {
+  const before = head ?? ''
+  if (before === content) return ''
+  return createTwoFilesPatch(path, path, before, content, '', '', { context: 3 })
 }
 
 /** Build a DecorationSet from the changed lines of a diff. */

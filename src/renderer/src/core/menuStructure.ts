@@ -40,7 +40,9 @@ const SECTION_PROFILES: Record<string, Profile[]> = {
   code: ['coding', 'all'],
   format: ALL_PROFILES,
   tools: ALL_PROFILES,
-  window: ['all'],
+  // Window holds Zoom, Full Screen and the distraction-free toggle. It must
+  // stay reachable in the coding profile FlintQode boots into.
+  window: ALL_PROFILES,
   help: ALL_PROFILES,
 }
 
@@ -134,7 +136,7 @@ export const MENU_SECTIONS: MenuSection[] = [
       { id: 'edit.insertTimestamp', label: 'Insert Unix Timestamp' },
       { id: 'edit.insertIsoDate', label: 'Insert ISO Date and Time' },
       { id: 'edit.insertRandomString', label: 'Insert Random String' },
-      { id: 'edit.insertDateTime', label: 'Insert Date/Time', shortcut: 'F5' },
+      { id: 'edit.insertDateTime', label: 'Insert Date/Time', shortcut: 'Ctrl+Alt+D' },
       sep('edit.sep3'),
       { id: 'search.find', label: 'Find…', shortcut: 'Ctrl+F' },
       { id: 'search.replace', label: 'Replace…', shortcut: 'Ctrl+H' },
@@ -153,11 +155,12 @@ export const MENU_SECTIONS: MenuSection[] = [
       { id: 'view.toggleLineNumbers', label: 'Toggle Line Numbers' },
       { id: 'view.toggleMinimap', label: 'Toggle Minimap' },
       { id: 'view.toggleOverwrite', label: 'Toggle Overwrite Mode' },
+      { id: 'view.toggleGitGutter', label: 'Toggle Git Gutter Markers' },
       { id: 'view.toggleScrollPastEnd', label: 'Toggle Scroll Past End' },
       { id: 'view.toggleDirection', label: 'Toggle Right-to-Left Text Direction' },
       sep('view.sep2'),
       { id: 'view.toggleTheme', label: 'Toggle Dark / Light Theme' },
-      { id: 'view.distractionFree', label: 'Distraction Free Mode' },
+      { id: 'view.distractionFree', label: 'Distraction Free Mode', shortcut: 'Ctrl+Alt+F' },
       { id: 'view.togglePowerSave', label: 'Toggle Power Save Mode' },
       sep('view.sep3'),
       { id: 'view.commandPalette', label: 'Command Palette…', shortcut: 'Ctrl+Shift+P' },
@@ -171,7 +174,6 @@ export const MENU_SECTIONS: MenuSection[] = [
     label: 'Navigate',
     items: [
       { id: 'search.findInFiles', label: 'Find in Files…', shortcut: 'Ctrl+Shift+F' },
-      { id: 'view.quickSwitcher', label: 'Quick Switcher…', shortcut: 'Ctrl+Shift+O' },
       sep('navigate.sep1'),
       { id: 'edit.gotoLine', label: 'Go to Line…', shortcut: 'Ctrl+G' },
       sep('navigate.sep2'),
@@ -185,21 +187,14 @@ export const MENU_SECTIONS: MenuSection[] = [
     items: [
       { id: 'edit.toggleBookmark', label: 'Toggle Bookmark', shortcut: 'Ctrl+F2' },
       sep('code.sep1'),
-      { id: 'edit.duplicateLine', label: 'Duplicate Line', shortcut: 'Ctrl+D' },
+      { id: 'edit.duplicateLine', label: 'Duplicate Line', shortcut: 'Ctrl+Shift+D' },
       { id: 'edit.deleteLine', label: 'Delete Line', shortcut: 'Ctrl+Shift+K' },
       { id: 'edit.copyLine', label: 'Copy Line', shortcut: 'Ctrl+Shift+C' },
       sep('code.sep2'),
-      { id: 'edit.moveLineUp', label: 'Move Line Up', shortcut: 'Alt+Shift+Up' },
-      { id: 'edit.moveLineDown', label: 'Move Line Down', shortcut: 'Alt+Shift+Down' },
+      { id: 'edit.moveLineUp', label: 'Move Line Up', shortcut: 'Alt+ArrowUp' },
+      { id: 'edit.moveLineDown', label: 'Move Line Down', shortcut: 'Alt+ArrowDown' },
       sep('code.sep3'),
-      { id: 'format.setLanguage', label: 'Set Language…', items: choiceItems('format.setLanguage', LANGUAGE_CHOICES) },
-      { id: 'format.setEncoding', label: 'Set Encoding…', items: choiceItems('format.setEncoding', ENCODING_CHOICES) },
-      {
-        id: 'format.reopenWithEncoding',
-        label: 'Reopen with Encoding…',
-        items: choiceItems('format.reopenWithEncoding', ENCODING_CHOICES),
-      },
-      sep('code.sep4'),
+
       { id: 'search.matchBracket', label: 'Go to Matching Bracket', shortcut: 'Ctrl+B' },
       { id: 'search.markAll', label: 'Mark All Occurrences' },
       sep('code.sep5'),
@@ -263,7 +258,6 @@ export const MENU_SECTIONS: MenuSection[] = [
     items: [
       { id: 'tools.compare', label: 'Compare with Another File…' },
       sep('tools.sep1'),
-      sep('tools.sep2'),
       { id: 'tools.openTerminal', label: 'Open Terminal Here' },
       { id: 'terminal.new', label: 'New Terminal Tab', shortcut: 'Ctrl+Shift+`' },
       sep('tools.sep3'),
@@ -275,7 +269,7 @@ export const MENU_SECTIONS: MenuSection[] = [
       { id: 'file.openFolder', label: 'Open Folder as Workspace…' },
       { id: 'file.closeFolder', label: 'Close Workspace Folder' },
       sep('tools.sep4'),
-      { id: 'tools.run', label: 'Run Current File' },
+      { id: 'tools.run', label: 'Run Current File', shortcut: 'F5' },
     ],
   },
   {
@@ -286,11 +280,11 @@ export const MENU_SECTIONS: MenuSection[] = [
       { id: 'view.toggleStatusBar', label: 'Toggle Status Bar' },
       { id: 'view.fullscreen', label: 'Toggle Full Screen', shortcut: 'F11' },
       sep('window.sep1'),
-      { id: 'view.zoomIn', label: 'Zoom In', shortcut: 'Ctrl++' },
+      { id: 'view.zoomIn', label: 'Zoom In', shortcut: 'Ctrl+=' },
       { id: 'view.zoomOut', label: 'Zoom Out', shortcut: 'Ctrl+-' },
       { id: 'view.zoomReset', label: 'Reset Zoom', shortcut: 'Ctrl+0' },
       sep('window.sep2'),
-      { id: 'view.distractionFree', label: 'Distraction Free Mode' },
+      { id: 'view.distractionFree', label: 'Distraction Free Mode', shortcut: 'Ctrl+Alt+F' },
     ],
   },
   {

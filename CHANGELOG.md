@@ -5,6 +5,34 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.5] - 2026-12-27
+
+### Fixed
+- **Replace no longer edits the file on open.** Opening the search panel in replace mode now just focuses the replace field instead of clicking a replace button.
+- **Saves racing with typing keep the newest text.** A buffer that changed while a write was in flight stays dirty and keeps the live content instead of being marked clean and reverted.
+- **Restarted untitled tabs no longer duplicate.** Crash-trail restoration now dedupes by tab id or path.
+- **Large clean files restore correctly.** Clean tabs persisted without content are re-read from disk on startup instead of showing and saving an empty buffer.
+- **Split panes share edits.** Both editors always join the same per-tab sync group.
+- **Restored tabs watch for external changes.**
+- **Theme toggle works on the first press with a system dark theme.**
+- **Minimap shows live content and the viewport marker tracks line blocks.**
+- **Buffer-word completion and snippets work**, using `snippetCompletion` with tab stops and word-prefix matching.
+- **Ctrl+G is no longer swallowed by the search keymap.**
+- **Menu shortcuts and duplicates corrected**: duplicate line shortcut shown correctly, move-line shortcuts corrected, duplicate entries removed from Navigate/Code/Tools.
+- **Git gutter setting now controls the gutter**, and it no longer points at a string instead of a diff source.
+- **Power-save / stale arrow-repeat events are dropped** so a released arrow key stops moving the cursor on slow machines.
+- **Split panes seed from the live buffer.** The second pane opens on the first pane's document instead of the debounced store copy, and the view registry keeps every pane of a tab.
+- **The git gutter diffs HEAD against the live buffer.** A new `git_head_content` command reads the committed text; unsaved edits now show in the gutter instead of the last save on disk.
+- **Menu shortcut labels match the command registry.** The Settings shortcut table reads the keys from the registry too.
+- **Keymap lists no longer duplicate CodeMirror defaults** (`defaultKeymap`/`standardKeymap` and the completion keymap are not listed twice).
+- **The chosen syntax theme is kept in app-background mode**, and the light-theme accent contrast is computed from the WCAG contrast ratio.
+- **Stale queued arrow repeats are dropped by timestamp** without stopping a genuinely held key.
+
+### Added
+- **Updates panel redesign**: version and latest version, a three-step progress rail, live status message and error retry.
+- **Smarter Save As defaults**: extension suggested from the buffer language, relevant filter moved to the top, broader language filter list.
+- **IntelliJ-inspired visual polish** with Sublime-speed interaction, first-pass smoothing of chrome and controls.
+
 ## [1.8.4] - 2026-12-20
 
 ### Fixed

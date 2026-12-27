@@ -14,7 +14,7 @@ import {
   dropCursor,
   scrollPastEnd,
 } from '@codemirror/view'
-import { defaultKeymap, history, historyKeymap, indentWithTab, standardKeymap, undo, redo } from '@codemirror/commands'
+import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo } from '@codemirror/commands'
 import {
   searchKeymap,
   highlightSelectionMatches,
@@ -30,12 +30,7 @@ import {
   autocompletion,
   closeBrackets,
   closeBracketsKeymap,
-  completeAnyWord,
-  completionKeymap,
   completionStatus,
-  type Completion,
-  type CompletionResult,
-  type CompletionSource,
 } from '@codemirror/autocomplete'
 import { bracketMatching, foldGutter, foldKeymap, indentOnInput, indentUnit } from '@codemirror/language'
 import { lintKeymap } from '@codemirror/lint'
@@ -46,11 +41,12 @@ import { useAppStore } from '../../store/app'
 import { useStatusStore } from '../../store/status'
 import { registerEditor, setActiveEditor, countStats, statsAfterChange, type EditorHandle } from '../../core/editors'
 import { languageExtension } from '../../core/languages'
-import { registerView, joinGroup, peersOf } from '../../core/views'
+import { completionSources } from '../../core/autocomplete'
+import { registerView, setActiveView, joinGroup, getGroupViews, peersOf } from '../../core/views'
 import { highlightAllExtension } from '../../core/highlightAll'
 import { bookmarkExtension } from '../../core/bookmarks'
 import { indentGuidesExtension } from '../../core/indentGuides'
-import { gitGutterExtension } from '../../core/gitGutter'
+import { diffAgainstHead, gitGutterExtension } from '../../core/gitGutter'
 import { applyExternalContent } from './editorSync'
 import { useSettings } from '../../state/solid'
 import { dispatchSplitChanges, needsEditorFlush, type DocChange, type EditorFlushState } from '../../state/compat'
@@ -202,67 +198,24 @@ function buildTheme(settings: {
   )
 }
 
-/* ------------------------------------------------------------------ *
- * Snippet completions                                                *
- * ------------------------------------------------------------------ */
-
-/** A snippet completion that inserts a template with ${1}, ${2} tab stops. */
-function snippet(label: string, body: string, detail: string): Completion {
-  return {
-    label,
-    type: 'snippet',
-    detail,
-    apply: body,
-  }
-}
-
-/** Snippet source for a given language id. Returns null when the language has none. */
-function snippetSource(language: string): CompletionSource | null {
-  const common = [
-    snippet('for', 'for (${1:const i = 0}; ${1} < ${2:len}; ${1}++) {\n\t${3:// body}\n}', 'for loop'),
-    snippet('while', 'while (${1:condition}) {\n\t${2:// body}\n}', 'while loop'),
-    snippet('if', 'if (${1:condition}) {\n\t${2:// body}\n}', 'if statement'),
-    snippet('ifelse', 'if (${1:condition}) {\n\t${2:// body}\n} else {\n\t${3:// body}\n}', 'if / else'),
-    snippet('fn', 'function ${1:name}(${2:params}) {\n\t${3:// body}\n}', 'function'),
-    snippet('try', 'try {\n\t${1:// body}\n} catch (${2:error}) {\n\t${3:// handle}\n}', 'try / catch'),
-  ]
-  const byLanguage: Record<string, Completion[]> = {
-    javascript: [
-      ...common,
-      snippet('class', 'class ${1:Name} {\n\t${2:// body}\n}', 'class'),
-      snippet('arrow', 'const ${1:name} = (${2:params}) => {\n\t${3:// body}\n}', 'arrow function'),
-      snippet('promise', 'new Promise((resolve, reject) => {\n\t${1:// body}\n})', 'promise'),
-    ],
-    typescript: [
-      ...common,
-      snippet('interface', 'interface ${1:Name} {\n\t${2:// body}\n}', 'interface'),
-      snippet('type', 'type ${1:Name} = ${2:// type}\n', 'type alias'),
-      snippet('class', 'class ${1:Name} {\n\t${2:// body}\n}', 'class'),
-    ],
-    python: [
-      ...common,
-      snippet('def', 'def ${1:name}(${2:params}):\n\t${3:// body}\n', 'function'),
-      snippet('class', 'class ${1:Name}:\n\t${2:// body}\n', 'class'),
-      snippet('try', 'try:\n\t${1:// body}\nexcept ${2:Exception} as ${3:e}:\n\t${4:// handle}\n', 'try / except'),
-    ],
-    java: [
-      ...common,
-      snippet(
-        'class',
-        'public class ${1:Name} {\n\tpublic static void main(String[] args) {\n\t\t${2:// body}\n\t}\n}',
-        'class',
-      ),
-      snippet('method', 'public ${1:void} ${2:name}(${3:params}) {\n\t${4:// body}\n}', 'method'),
-      snippet('main', 'public static void main(String[] args) {\n\t${1:// body}\n}', 'main method'),
-    ],
-  }
-  const list = byLanguage[language]
-  if (!list) return null
-  return (context): CompletionResult | null => ({ from: context.pos, options: list })
-}
-
 /**
- * The compartments are shared by every editor instance. That way two views of
+ * Unified diff between HEAD and the live editor buffer. Reading the committed
+ * text through the native bridge keeps markers accurate for unsaved edits;
+ * diffing the file on disk only showed changes since the last save.
+ */
+async function liveGitDiff(path: string | null | undefined, view: EditorView | null): Promise<string> {
+  if (!path || !view) return ''
+  const api = window.api?.git
+  if (!api?.headContent) {
+    // Browser preview / old shell: fall back to the file diff.
+    const diff = await api?.diff?.(path)
+    return diff ?? ''
+  }
+  const head = (await api.headContent(path)) ?? null
+  return diffAgainstHead(path, head, view.state.doc.toString())
+}
+
+/* The compartments are shared by every editor instance. That way two views of
  * the same document (split view) can share one state without fighting over
  * their configuration.
  */
@@ -270,6 +223,7 @@ const wrapCompartment = new Compartment()
 const langCompartment = new Compartment()
 const themeCompartment = new Compartment()
 const editCompartment = new Compartment()
+const readOnlyCompartment = new Compartment()
 const gutterCompartment = new Compartment()
 const guideCompartment = new Compartment()
 const gitGutterCompartment = new Compartment()
@@ -334,18 +288,23 @@ export function CodeEditor(props: CodeEditorProps): JSX.Element {
       if (document.hidden) arrowLatch.releaseAll()
     }
     document.addEventListener('visibilitychange', onVisibilityChange)
+    // Split sync group is per-tab. We always join; peers are only present when
+    // another pane is mounted for the same tab.
+    const syncGroup = `split-${tab.id}`
+    // A split pane opens on the buffer the other pane is editing, not on the
+    // debounced copy in the store: the second pane used to show an older
+    // revision and then sync its stale text back over the live edits.
+    const peer = getGroupViews(syncGroup)[0]
+    const initialContent = peer ? peer.state.doc.toString() : (tab.content ?? '')
     // Status counters are seeded once and then updated from the local change.
     // The common keystroke path never scans the whole document again.
-    let stats = countStats(tab.content ?? '')
-    let lastFlushed: EditorFlushState = { text: tab.content ?? '', cursor: 0 }
+    let stats = countStats(initialContent)
+    let lastFlushed: EditorFlushState = { text: initialContent, cursor: 0 }
     const stateNow = useAppStore.getState()
     const settingsNow = stateNow.settings
-    // Same one-time snapshot as the old editor: the group is decided when the
-    // CodeMirror view is created, not tracked as a reactive prop.
-    const syncGroup = stateNow.splitView ? `split-${tab.id}` : undefined
 
     const state = EditorState.create({
-      doc: tab.content ?? '',
+      doc: initialContent,
       extensions: [
         gutterCompartment.of(settingsNow.showLineNumbers ? lineNumbers() : []),
         highlightCompartment.of(
@@ -384,25 +343,28 @@ export function CodeEditor(props: CodeEditorProps): JSX.Element {
             key: 'Tab',
             run: (view) => (completionStatus(view.state) === 'active' ? acceptCompletion(view) : false),
           },
+          // The completion and snippet keymaps are installed by
+          // `autocompletion()` itself at highest precedence. Listing them here
+          // again duplicated every binding. `defaultKeymap` already includes
+          // `standardKeymap`.
           ...closeBracketsKeymap,
           ...defaultKeymap,
           ...searchKeymap,
           ...historyKeymap,
           ...foldKeymap,
-          ...completionKeymap,
           ...lintKeymap,
           indentWithTab,
-          ...standardKeymap,
         ]),
         wrapCompartment.of(settingsNow.lineWrapping ? EditorView.lineWrapping : []),
         langCompartment.of(tab.largeFile ? [] : languageExtension(tab.language)),
         // Buffer-word completion: Ctrl+Space (and typing) complete words that
-        // already appear in the current file. Added on top of any per-language
-        // completion sources (e.g. markdown links) via the languageData facet.
-        EditorState.languageData.of((_state, _pos, _side) => [
-          { name: 'autocomplete', value: completeAnyWord },
-          ...(snippetSource(tab.language) ? [{ name: 'autocomplete', value: snippetSource(tab.language) }] : []),
-        ]),
+        // already appear in the current file. Added on top of the snippets of
+        // the languages that ship them via the languageData facet.
+        EditorState.languageData.of((_state, _pos, _side) => {
+          // Each language-data result carries one source; the facet collects
+          // the sources from every provider into the `autocomplete` list.
+          return completionSources(tab.language).map((source) => ({ autocomplete: source }))
+        }),
         themeCompartment.of(buildTheme(settingsNow)),
         editCompartment.of([EditorState.tabSize.of(settingsNow.tabSize), EditorState.readOnly.of(tab.readonly)]),
         overwriteCompartment.of(settingsNow.overwriteMode ? overwriteKeymap(settingsNow) : []),
@@ -414,10 +376,8 @@ export function CodeEditor(props: CodeEditorProps): JSX.Element {
           indentGuidesExtension({ tabSize: settingsNow.tabSize, enabled: settingsNow.showIndentGuides }),
         ),
         gitGutterCompartment.of(
-          tab.path && !tab.largeFile
-            ? gitGutterExtension(
-                () => (window.api?.git?.diff?.(tab.path ?? '') as Promise<string> | undefined) ?? Promise.resolve(''),
-              )
+          settingsNow.gitGutter && tab.path && !tab.largeFile
+            ? gitGutterExtension(() => liveGitDiff(props.tab.path, viewRef))
             : [],
         ),
         EditorView.updateListener.of((update) => {
@@ -494,8 +454,9 @@ export function CodeEditor(props: CodeEditorProps): JSX.Element {
         Prec.highest(
           EditorView.domEventHandlers({
             keydown: (event) => {
-              if (!arrowLatch.shouldIgnore(event.key, event.repeat)) return false
+              if (!arrowLatch.shouldIgnore(event.key, event.repeat, event.timeStamp)) return false
               event.preventDefault()
+              event.stopPropagation()
               return true
             },
             keyup: (event) => {
@@ -511,6 +472,7 @@ export function CodeEditor(props: CodeEditorProps): JSX.Element {
         EditorView.domEventHandlers({
           focus: () => {
             setActiveEditor(handle)
+            setActiveView(tab.id, view)
             return false
           },
           dragover: (event, view) => {
@@ -638,17 +600,11 @@ export function CodeEditor(props: CodeEditorProps): JSX.Element {
       openSearchPanel: (replace = false) => {
         openSearchPanel(view)
         if (replace) {
-          setTimeout(() => {
-            const panel = view.dom.querySelector('.cm-panel')
-            const buttons = panel?.querySelectorAll('button') ?? []
-            for (const button of buttons) {
-              const label = `${button.textContent ?? ''} ${button.getAttribute('title') ?? ''}`.toLowerCase()
-              if (label.includes('replace')) {
-                button.click()
-                break
-              }
-            }
-          }, 0)
+          requestAnimationFrame(() => {
+            const panel = view.dom.querySelector<HTMLElement>('.cm-panel')
+            const replaceInput = panel?.querySelector<HTMLInputElement>('input[name="replace"]')
+            replaceInput?.focus()
+          })
         }
       },
       findNext: () => {
@@ -718,45 +674,93 @@ export function CodeEditor(props: CodeEditorProps): JSX.Element {
   })
 
   // Reconfigure when relevant settings change.
+  // Depend on the settings store value and only rebuild theme/syntax when
+  // their inputs actually changed (prevents the style-sheet leak / slowdown).
+  let lastThemeKey = ''
+  let lastSyntaxKey = ''
+  let lastGitKey = ''
   createEffect(
-    () => ({ current: settings(), readonly: props.tab.readonly }),
-    ({ current, readonly }) => {
+    () => settings(),
+    (current) => {
       const view = viewRef
-      if (!view) return
-      // A tab switch briefly leaves the previous view mounted; reconfiguring
-      // it here wastes work and can race with the recreate effect below.
-      if (props.tab.id !== currentTabId) return
-      view.dispatch({
-        effects: [
-          wrapCompartment.reconfigure(current.lineWrapping ? EditorView.lineWrapping : []),
-          gutterCompartment.reconfigure(current.showLineNumbers ? lineNumbers() : []),
-          guideCompartment.reconfigure(
-            indentGuidesExtension({ tabSize: current.tabSize, enabled: current.showIndentGuides }),
-          ),
-          invisiblesCompartment.reconfigure(current.showInvisibles ? highlightSpecialChars() : []),
-          behaviourCompartment.reconfigure([
-            current.autoIndent ? indentOnInput() : [],
-            current.matchBrackets ? bracketMatching() : [],
-            current.autoCloseBrackets ? closeBrackets() : [],
-          ]),
-          themeCompartment.reconfigure(buildTheme(current)),
-          syntaxCompartment.reconfigure(syntaxHighlighting(syntaxStyle(editorTheme(current).id, current.syntaxColors))),
-          editCompartment.reconfigure([
-            EditorState.tabSize.of(current.tabSize),
-            indentUnit.of(current.insertSpaces ? ' '.repeat(current.tabSize) : '\t'),
-            EditorState.readOnly.of(readonly),
-          ]),
-          overwriteCompartment.reconfigure(current.overwriteMode ? overwriteKeymap(current) : []),
-          scrollPastEndCompartment.reconfigure(current.scrollPastEnd ? scrollPastEnd() : []),
-          highlightCompartment.reconfigure(
-            current.highlightActiveLine ? [highlightActiveLine(), highlightActiveLineGutter()] : [],
-          ),
-        ],
-      })
-      // Spellcheck belongs to prose, not to code: turn the native checker on
-      // only for Markdown and plain text when the setting is enabled.
+      if (!view || props.tab.id !== currentTabId) return
+      const theme = editorTheme(current)
+      const themeKey = JSON.stringify([
+        theme.id,
+        current.editorBackground,
+        current.theme,
+        current.fontFamily,
+        current.fontSize,
+        current.fontWeight,
+        current.fontStyle,
+        current.lineHeight,
+        current.letterSpacing,
+        current.fontLigatures,
+        current.editorForeground,
+        current.editorBackgroundColor,
+        current.editorCaretColor,
+        current.editorSelectionColor,
+        current.tabSize,
+      ])
+      const syntaxKey = JSON.stringify([theme.id, current.syntaxColors])
+      const gitKey = JSON.stringify([current.gitGutter, props.tab.path, props.tab.largeFile])
+      const effects: any[] = [
+        wrapCompartment.reconfigure(current.lineWrapping ? EditorView.lineWrapping : []),
+        gutterCompartment.reconfigure(current.showLineNumbers ? lineNumbers() : []),
+        guideCompartment.reconfigure(
+          indentGuidesExtension({ tabSize: current.tabSize, enabled: current.showIndentGuides }),
+        ),
+        invisiblesCompartment.reconfigure(current.showInvisibles ? highlightSpecialChars() : []),
+        behaviourCompartment.reconfigure([
+          current.autoIndent ? indentOnInput() : [],
+          current.matchBrackets ? bracketMatching() : [],
+          current.autoCloseBrackets ? closeBrackets() : [],
+        ]),
+        editCompartment.reconfigure([
+          EditorState.tabSize.of(current.tabSize),
+          indentUnit.of(current.insertSpaces ? ' '.repeat(current.tabSize) : '\t'),
+        ]),
+        overwriteCompartment.reconfigure(current.overwriteMode ? overwriteKeymap(current) : []),
+        scrollPastEndCompartment.reconfigure(current.scrollPastEnd ? scrollPastEnd() : []),
+        highlightCompartment.reconfigure(
+          current.highlightActiveLine ? [highlightActiveLine(), highlightActiveLineGutter()] : [],
+        ),
+      ]
+      if (themeKey !== lastThemeKey) {
+        effects.push(themeCompartment.reconfigure(buildTheme(current)))
+        lastThemeKey = themeKey
+      }
+      if (syntaxKey !== lastSyntaxKey) {
+        effects.push(syntaxCompartment.reconfigure(syntaxHighlighting(syntaxStyle(theme.id, current.syntaxColors))))
+        lastSyntaxKey = syntaxKey
+      }
+      if (gitKey !== lastGitKey) {
+        if (lastGitKey === '') {
+          // The editor was created with the current git settings; only later
+          // changes (the setting, the path or the tab size) reconfigure.
+          lastGitKey = gitKey
+        } else {
+          effects.push(
+            gitGutterCompartment.reconfigure(
+              current.gitGutter && props.tab.path && !props.tab.largeFile
+                ? gitGutterExtension(() => liveGitDiff(props.tab.path, viewRef))
+                : [],
+            ),
+          )
+        }
+      }
+      view.dispatch({ effects })
       const prose = props.tab.language === 'markdown' || props.tab.language === 'text'
       view.contentDOM.spellcheck = current.spellcheck && prose
+    },
+  )
+
+  createEffect(
+    () => props.tab.readonly,
+    (readonly) => {
+      const view = viewRef
+      if (!view || props.tab.id !== currentTabId) return
+      view.dispatch({ effects: readOnlyCompartment.reconfigure(EditorState.readOnly.of(readonly)) })
     },
   )
 

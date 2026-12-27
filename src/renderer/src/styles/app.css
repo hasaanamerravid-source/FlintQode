@@ -1163,3 +1163,326 @@ textarea:focus {
   pointer-events: none;
   border: 3px dashed var(--accent);
 }
+
+/* Primary action button (updates, important actions) */
+.panel-button.primary {
+  background: var(--accent);
+  color: var(--accent-contrast, #fff);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.panel-button.primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.panel-button.primary:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+/* Keep minimap from covering text */
+.editor-pane {
+  position: relative;
+}
+.editor-pane .minimap {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-editor) 92%, transparent);
+}
+.editor-pane .cm-host {
+  padding-right: 0;
+}
+
+/* --------------------------- update panel --------------------------- */
+
+.updates-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 560px;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+}
+
+.updates-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.updates-title {
+  margin-bottom: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-bright);
+}
+
+.updates-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-dim);
+  white-space: nowrap;
+}
+
+.updates-chip::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: var(--fg-muted);
+}
+
+.updates-chip.is-checking,
+.updates-chip.is-downloading,
+.updates-chip.is-installing {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.updates-chip.is-checking::before,
+.updates-chip.is-downloading::before,
+.updates-chip.is-installing::before,
+.updates-chip.is-available::before,
+.updates-chip.is-downloaded::before {
+  background: var(--accent);
+  animation: fq-update-pulse 0.9s ease-in-out infinite alternate;
+}
+
+.updates-chip.is-up-to-date,
+.updates-chip.is-installed {
+  border-color: color-mix(in srgb, var(--success) 60%, var(--border));
+  color: var(--success);
+}
+
+.updates-chip.is-up-to-date::before,
+.updates-chip.is-installed::before {
+  background: var(--success);
+}
+
+.updates-chip.is-failed {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.updates-chip.is-failed::before {
+  background: var(--danger);
+}
+
+.updates-chip.is-cancelled {
+  color: var(--warning);
+}
+
+.updates-chip.is-cancelled::before {
+  background: var(--warning);
+}
+
+.updates-versions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+}
+
+.updates-version {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+
+.updates-version + .updates-version {
+  border-left: 1px solid var(--border);
+}
+
+.updates-version-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+.updates-version-value {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  line-height: 1.2;
+  color: var(--fg-bright);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.updates-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.updates-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 2px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  transition:
+    color var(--dur-ui) var(--ease-out),
+    border-color var(--dur-ui) var(--ease-out);
+}
+
+.updates-step-index {
+  font-size: 9.5px;
+  opacity: 0.65;
+}
+
+.updates-step.is-active {
+  border-top-color: var(--accent);
+  color: var(--fg-bright);
+}
+
+.updates-step.is-active .updates-step-index {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.updates-step.is-done {
+  border-top-color: color-mix(in srgb, var(--success) 65%, var(--border));
+  color: var(--fg-dim);
+}
+
+.updates-step.is-error {
+  border-top-color: var(--danger);
+  color: var(--danger);
+}
+
+.updates-progress {
+  position: relative;
+  height: 2px;
+  overflow: hidden;
+  background: var(--border);
+  opacity: 0;
+  transition: opacity var(--dur-ui) var(--ease-out);
+}
+
+.updates-progress.is-active {
+  opacity: 1;
+}
+
+.updates-progress-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 36%;
+  background: var(--accent);
+  transform: translateX(-110%);
+}
+
+.updates-progress.is-active .updates-progress-bar {
+  animation: fq-update-sweep 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.updates-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--border-strong);
+  background: var(--bg-input);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+
+.updates-status[data-phase='failed'] {
+  border-left-color: var(--danger);
+  color: var(--danger);
+}
+
+.updates-status[data-phase='installed'],
+.updates-status[data-phase='up-to-date'] {
+  border-left-color: var(--success);
+}
+
+.updates-caret {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 14px;
+  margin-top: 2px;
+  background: var(--accent);
+  opacity: 0.85;
+}
+
+.updates-status[data-phase='checking'] .updates-caret,
+.updates-status[data-phase='downloading'] .updates-caret,
+.updates-status[data-phase='installing'] .updates-caret {
+  animation: fq-update-pulse 0.55s steps(2, end) infinite alternate;
+}
+
+.updates-package {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.updates-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.updates-button {
+  min-width: 190px;
+  justify-content: center;
+}
+
+@keyframes fq-update-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+
+@keyframes fq-update-sweep {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(310%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .updates-progress.is-active .updates-progress-bar,
+  .updates-chip::before,
+  .updates-caret {
+    animation: none !important;
+  }
+}

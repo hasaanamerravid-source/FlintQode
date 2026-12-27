@@ -177,6 +177,7 @@ pub fn run() {
             fs::fs_exists_many,
             git::git_status,
             git::git_diff,
+            git::git_head_content,
             git::git_log,
             git::git_blame,
             git::git_commit,

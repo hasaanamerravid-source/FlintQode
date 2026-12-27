@@ -9,7 +9,7 @@ import type {
 } from '@shared/types'
 import { useAppStore } from '../store/app'
 import { confirm } from '../store/ui'
-import { runUpdateFlow } from '../core/updateFlow'
+import { runUpdateFlow, type UpdatePhase, type UpdatePhaseDetail } from '../core/updateFlow'
 import { useSettings } from '../state/solid'
 import { DEFAULT_DIAGNOSTICS, DEFAULT_SETTINGS, ENCODING_LABELS, EOL_LABELS } from '../core/defaults'
 import { DIAGNOSTIC_RULES, resolveDiagnostics } from '../core/diagnostics'
@@ -18,7 +18,7 @@ import { ThemeGallery } from './ThemeGallery'
 import { FileIcon } from './FileIcon'
 import { ICON_THEMES } from '../core/iconThemes'
 import { playSound } from '../core/sounds'
-import { getCommands } from '../core/commands'
+import { getCommand, getCommands } from '../core/commands'
 import {
   fromVSCode,
   keybindingsPath,
@@ -165,27 +165,40 @@ const LSP_LANGUAGES = [
   'lua',
 ]
 
-const SHORTCUTS: [MessageKey, string][] = [
-  ['cmd.file.new', 'Ctrl+N'],
-  ['cmd.file.open', 'Ctrl+O'],
-  ['settings.shortcutSave', 'Ctrl+S / Ctrl+Shift+S'],
-  ['cmd.view.commandPalette', 'Ctrl+Shift+P'],
-  ['cmd.view.quickSwitcher', 'Ctrl+Shift+O'],
-  ['settings.shortcutFind', 'Ctrl+F / Ctrl+H'],
-  ['cmd.edit.gotoLine', 'Ctrl+G'],
-  ['cmd.view.toggleSidebar', 'Ctrl+Shift+E'],
-  ['cmd.view.toggleSplit', 'Ctrl+Alt+S'],
-  ['cmd.view.distractionFree', 'Ctrl+Alt+F'],
-  ['cmd.edit.duplicateLine', 'Ctrl+D'],
-  ['cmd.edit.deleteLine', 'Ctrl+Shift+K'],
-  ['settings.shortcutMove', 'Alt+Shift+Up / Down'],
-  ['cmd.edit.copyLine', 'Ctrl+Shift+C'],
-  ['cmd.edit.toggleBookmark', 'Ctrl+F2'],
-  ['settings.shortcutBookmarks', 'Alt+F2 / Alt+Shift+F2'],
-  ['cmd.edit.selectAllOccurrences', 'Ctrl+Shift+L'],
-  ['cmd.edit.insertDateTime', 'Ctrl+Alt+D'],
-  ['cmd.view.fullscreen', 'F11'],
+/**
+ * Rows of the reference table. The key sequences are read from the command
+ * registry, so the table can never drift from the keys that really work (it
+ * used to list Ctrl+D for Duplicate Line and Alt+Shift+Up for Move Line).
+ */
+const SHORTCUT_ROWS: [MessageKey, string[]][] = [
+  ['cmd.file.new', ['file.new']],
+  ['cmd.file.open', ['file.open']],
+  ['settings.shortcutSave', ['file.save', 'file.saveAs']],
+  ['cmd.view.commandPalette', ['view.commandPalette']],
+  ['cmd.view.quickSwitcher', ['view.quickSwitcher']],
+  ['settings.shortcutFind', ['search.find', 'search.replace']],
+  ['cmd.edit.gotoLine', ['edit.gotoLine']],
+  ['cmd.view.toggleSidebar', ['view.toggleSidebar']],
+  ['cmd.view.toggleSplit', ['view.toggleSplit']],
+  ['cmd.view.distractionFree', ['view.distractionFree']],
+  ['cmd.edit.duplicateLine', ['edit.duplicateLine']],
+  ['cmd.edit.deleteLine', ['edit.deleteLine']],
+  ['settings.shortcutMove', ['edit.moveLineUp', 'edit.moveLineDown']],
+  ['cmd.edit.copyLine', ['edit.copyLine']],
+  ['cmd.edit.toggleBookmark', ['edit.toggleBookmark']],
+  ['settings.shortcutBookmarks', ['edit.nextBookmark', 'edit.prevBookmark']],
+  ['cmd.edit.selectAllOccurrences', ['edit.selectAllOccurrences']],
+  ['cmd.edit.insertDateTime', ['edit.insertDateTime']],
+  ['cmd.view.fullscreen', ['view.fullscreen']],
 ]
+
+/** Key labels of a shortcut row, straight from the command registry. */
+export function shortcutRowKeys(ids: string[], resolve = getCommand): string {
+  return ids
+    .map((id) => resolve(id)?.shortcut)
+    .filter((shortcut): shortcut is string => Boolean(shortcut))
+    .join(' / ')
+}
 
 interface RowProps {
   label: string
@@ -217,23 +230,116 @@ export function SettingsDialog(): JSX.Element {
   const [bindings, setBindings] = createSignal<Keybindings>({})
   const [updateStatus, setUpdateStatus] = createSignal('')
   const [updateBusy, setUpdateBusy] = createSignal(false)
+  const [updateRunning, setUpdateRunning] = createSignal(false)
+  const [updatePhase, setUpdatePhase] = createSignal<'idle' | UpdatePhase>('idle')
+  const [updateDetail, setUpdateDetail] = createSignal<UpdatePhaseDetail>({})
+  const [appVersion, setAppVersion] = createSignal('')
   const [diagnosticLanguage, setDiagnosticLanguage] = createSignal('json')
+
+  // Show the version the running build reports, not a hardcoded fallback.
+  createEffect(
+    () => ({ open: open(), section: section() }),
+    ({ open: isOpen, section: current }) => {
+      if (!isOpen || current !== 'updates') return
+      let cancelled = false
+      void window.api
+        .info()
+        .then((info) => {
+          if (!cancelled) setAppVersion(info.version)
+        })
+        .catch(() => undefined)
+      return () => {
+        cancelled = true
+      }
+    },
+  )
 
   // The flow is testable and keeps every prompt inside the app instead of
   // blocking the webview with window.confirm().
-  const checkForUpdate = (): Promise<void> =>
-    runUpdateFlow({
-      api: {
-        info: () => window.api.info(),
-        checkUpdate: (version) => window.api.app.checkUpdate(version),
-        downloadUpdate: (url, destination, sha256) => window.api.app.downloadUpdate(url, destination, sha256),
-        installUpdate: (path, sha256) => window.api.app.installUpdate(path, sha256),
-      },
-      confirm,
-      text: t,
-      status: setUpdateStatus,
-      busy: setUpdateBusy,
-    })
+  const checkForUpdate = async (): Promise<void> => {
+    if (updateRunning()) return
+    setUpdateRunning(true)
+    try {
+      await runUpdateFlow({
+        api: {
+          info: () => window.api.info(),
+          checkUpdate: (version) => window.api.app.checkUpdate(version),
+          downloadUpdate: (url, destination, sha256) => window.api.app.downloadUpdate(url, destination, sha256),
+          installUpdate: (path, sha256) => window.api.app.installUpdate(path, sha256),
+        },
+        confirm,
+        text: t,
+        status: setUpdateStatus,
+        busy: setUpdateBusy,
+        phase: (phase, detail) => {
+          setUpdatePhase(phase)
+          if (detail) setUpdateDetail(detail)
+        },
+      })
+    } finally {
+      setUpdateRunning(false)
+    }
+  }
+
+  const updateStepState = (step: 'check' | 'download' | 'install'): 'pending' | 'active' | 'done' | 'error' => {
+    const phase = updatePhase()
+    if (phase === 'failed') {
+      // An error before a version was found belongs to the check; after a
+      // version was found the check and download steps are done.
+      if (!updateDetail().version) return 'error'
+      if (step !== 'install') return 'done'
+    }
+    if (step === 'check') {
+      if (phase === 'checking') return 'active'
+      if (
+        phase === 'up-to-date' ||
+        phase === 'available' ||
+        phase === 'downloading' ||
+        phase === 'downloaded' ||
+        phase === 'installing' ||
+        phase === 'installed'
+      )
+        return 'done'
+      return 'pending'
+    }
+    if (step === 'download') {
+      if (phase === 'downloading') return 'active'
+      if (phase === 'downloaded' || phase === 'installing' || phase === 'installed') return 'done'
+      return 'pending'
+    }
+    if (phase === 'installing') return 'active'
+    if (phase === 'installed') return 'done'
+    return 'pending'
+  }
+
+  const updatePhaseKey = (): MessageKey => {
+    const phase = updatePhase()
+    switch (phase) {
+      case 'checking':
+        return 'settings.updatesPhaseChecking'
+      case 'up-to-date':
+        return 'settings.updatesPhaseUpToDate'
+      case 'available':
+        return 'settings.updatesPhaseAvailable'
+      case 'downloading':
+        return 'settings.updatesPhaseDownloading'
+      case 'downloaded':
+        return 'settings.updatesPhaseDownloaded'
+      case 'installing':
+        return 'settings.updatesPhaseInstalling'
+      case 'installed':
+        return 'settings.updatesPhaseInstalled'
+      case 'cancelled':
+        return 'settings.updatesPhaseCancelled'
+      case 'failed':
+        return 'settings.updatesPhaseFailed'
+      default:
+        return 'settings.updatesPhaseIdle'
+    }
+  }
+
+  const updateBusyPhase = (): boolean =>
+    updatePhase() === 'checking' || updatePhase() === 'downloading' || updatePhase() === 'installing'
 
   const commandsWithShortcuts = getCommands().filter((command) => command.shortcut && !command.hidden)
 
@@ -1330,12 +1436,12 @@ export function SettingsDialog(): JSX.Element {
             </div>
             <table class="kbd-table">
               <tbody>
-                <For each={SHORTCUTS}>
-                  {([name, keys]) => (
+                <For each={SHORTCUT_ROWS}>
+                  {([name, ids]) => (
                     <tr>
                       <td>{t(name)}</td>
                       <td>
-                        <kbd>{keys}</kbd>
+                        <kbd>{shortcutRowKeys(ids)}</kbd>
                       </td>
                     </tr>
                   )}
@@ -1345,14 +1451,100 @@ export function SettingsDialog(): JSX.Element {
           </Match>
 
           <Match when={section() === 'updates'}>
-            <div style={{ display: 'flex', 'flex-direction': 'column', gap: '10px' }}>
-              <div class="hint">{t('settings.updatesHint')}</div>
-              <button class="panel-button" disabled={updateBusy()} onClick={() => void checkForUpdate()}>
-                <Show when={updateBusy()} fallback={t('settings.checkForUpdates')}>
-                  {updateStatus()}
-                </Show>
-              </button>
-              <Show when={updateStatus()}>{(status) => <div class="hint">{status()}</div>}</Show>
+            <div class="updates-panel">
+              <div class="updates-head">
+                <div>
+                  <div class="updates-title">{t('settings.updatesTitle')}</div>
+                  <div class="hint">{t('settings.updatesHint')}</div>
+                </div>
+                <span class={`updates-chip is-${updatePhase()}`} data-phase={updatePhase()}>
+                  {t(updatePhaseKey())}
+                </span>
+              </div>
+
+              <div class="updates-versions">
+                <div class="updates-version">
+                  <span class="updates-version-label">{t('settings.updatesInstalledVersion')}</span>
+                  <span class="updates-version-value">v{appVersion() || '…'}</span>
+                </div>
+                <div class="updates-version">
+                  <span class="updates-version-label">{t('settings.updatesLatestVersion')}</span>
+                  <span class="updates-version-value">
+                    {updateDetail().version ? `v${updateDetail().version}` : '—'}
+                  </span>
+                </div>
+              </div>
+
+              <ol class="updates-steps" aria-label={t('settings.updatesTitle')}>
+                <For
+                  each={
+                    [
+                      ['check', 'settings.updatesStepCheck'],
+                      ['download', 'settings.updatesStepDownload'],
+                      ['install', 'settings.updatesStepInstall'],
+                    ] as const
+                  }
+                >
+                  {([id, label], index) => (
+                    <li
+                      class={`updates-step is-${updateStepState(id)}`}
+                      data-step={id}
+                      aria-current={updateStepState(id) === 'active' ? 'step' : undefined}
+                    >
+                      <span class="updates-step-index">0{index() + 1}</span>
+                      <span>{t(label)}</span>
+                    </li>
+                  )}
+                </For>
+              </ol>
+
+              <div
+                class={`updates-progress ${updateBusyPhase() ? 'is-active' : ''}`}
+                role="progressbar"
+                aria-hidden={!updateBusyPhase() ? 'true' : 'false'}
+                aria-label={t(updatePhaseKey())}
+              >
+                <span class="updates-progress-bar" />
+              </div>
+
+              <div class="updates-status" data-phase={updatePhase()} aria-live="polite">
+                <span class="updates-caret" aria-hidden="true" />
+                <span>{updateStatus() || t('settings.updatesIdleText')}</span>
+              </div>
+
+              <Show when={updateDetail().assetName && updateDetail().sha256}>
+                <div class="updates-package">
+                  {t('settings.updatesPackage', {
+                    name: updateDetail().assetName ?? '',
+                    hash: (updateDetail().sha256 ?? '').slice(0, 12),
+                  })}
+                </div>
+              </Show>
+
+              <div class="updates-actions">
+                <button
+                  class="panel-button primary updates-button"
+                  disabled={updateRunning() || updatePhase() === 'installed'}
+                  aria-busy={updateBusy() ? 'true' : 'false'}
+                  onClick={() => void checkForUpdate()}
+                >
+                  <Show
+                    when={updateRunning()}
+                    fallback={
+                      updatePhase() === 'failed'
+                        ? t('common.retry')
+                        : updatePhase() === 'installed'
+                          ? t('settings.updatesPhaseInstalled')
+                          : t('settings.checkForUpdates')
+                    }
+                  >
+                    {t(updatePhaseKey())}…
+                  </Show>
+                </button>
+                <span class="hint">
+                  {t('settings.updatesInstalledVersion')} v{appVersion() || '1.8.5'}
+                </span>
+              </div>
             </div>
           </Match>
         </Switch>

@@ -132,9 +132,9 @@ function applyCrashTrail(
 ): void {
   let current = tabs
   for (const entry of session?.crashTrail ?? []) {
-    if (current.some((tab) => samePath(tab.path, entry.path))) continue
+    if (current.some((tab) => tab.id === entry.id || samePath(tab.path, entry.path))) continue
     const tab: Tab = {
-      id: nextTabId(),
+      id: entry.id || nextTabId(),
       path: entry.path,
       name: entry.name,
       mode: entry.mode,
@@ -633,14 +633,39 @@ export const useAppStore = create<AppState>((set, get) => ({
         index += 1
       }
       if (tabs.length) {
-        const active = tabs.find((t) => t.id === session?.activeTabId) ?? tabs[0]
-        set({ tabs, activeTabId: active.id })
+        const restored: Tab[] = []
+        for (const tab of tabs) {
+          // Large clean files were persisted with content '' to save space.
+          // Re-read them from disk so a restart never shows/saves an empty file.
+          if (tab.path && !tab.dirty && tab.content === '') {
+            try {
+              const payload = await window.api.fs.readFile(tab.path)
+              if (!payload.binary) {
+                restored.push({ ...tab, ...diskPatch(payload), dirty: false })
+                continue
+              }
+            } catch {
+              /* fall through and keep the tab as-is */
+            }
+          }
+          restored.push(tab)
+        }
+        const active = restored.find((t) => t.id === session?.activeTabId) ?? restored[0]
+        set({ tabs: restored, activeTabId: active.id })
+        // B11: restored tabs need file watchers.
+        for (const tab of restored) {
+          if (tab.path) watchFile(tab.path)
+        }
       }
     }
     set({ ready: true })
     // Recover unsaved buffers that were saved before a crash or exit. This uses
     // the session we already read instead of loading it a second time.
     applyCrashTrail(session, get().tabs, get().settings, set)
+    // Watch any crash-recovered tabs too.
+    for (const tab of get().tabs) {
+      if (tab.path && !watchers.has(tab.path)) watchFile(tab.path)
+    }
   },
 
   newTab: (opts) => {
@@ -804,18 +829,84 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     let target = fresh.path
     if (!target || saveAs) {
-      // An untitled buffer has no extension; suggest a text file instead of a
-      // name the dialog cannot resolve to a folder.
-      const suggested = fresh.path ? fresh.path : fresh.name.includes('.') ? fresh.name : `${fresh.name}.txt`
+      const extByLang: Record<string, string> = {
+        markdown: 'md',
+        html: 'html',
+        javascript: 'js',
+        typescript: 'ts',
+        jsx: 'jsx',
+        tsx: 'tsx',
+        json: 'json',
+        css: 'css',
+        python: 'py',
+        go: 'go',
+        rust: 'rs',
+        java: 'java',
+        c: 'c',
+        cpp: 'cpp',
+        shell: 'sh',
+        yaml: 'yaml',
+        xml: 'xml',
+        sql: 'sql',
+        text: 'txt',
+      }
+      const suggestedExt = extByLang[fresh.language] || (fresh.name.includes('.') ? '' : 'txt')
+      const suggested = fresh.path
+        ? fresh.path
+        : fresh.name.includes('.')
+          ? fresh.name
+          : `${fresh.name}${suggestedExt ? `.${suggestedExt}` : '.txt'}`
+      const filters = [
+        { name: 'All Files', extensions: ['*'] },
+        { name: 'Text', extensions: ['txt'] },
+        { name: 'Markdown', extensions: ['md', 'markdown'] },
+        { name: 'HTML', extensions: ['html', 'htm'] },
+        { name: 'JavaScript', extensions: ['js', 'jsx', 'mjs', 'cjs'] },
+        { name: 'TypeScript', extensions: ['ts', 'tsx'] },
+        { name: 'JSON', extensions: ['json', 'jsonc'] },
+        { name: 'CSS', extensions: ['css', 'scss', 'less'] },
+        { name: 'Python', extensions: ['py'] },
+        { name: 'Go', extensions: ['go'] },
+        { name: 'Rust', extensions: ['rs'] },
+        { name: 'Java', extensions: ['java'] },
+        { name: 'C / C++', extensions: ['c', 'h', 'cpp', 'hpp'] },
+        { name: 'Shell', extensions: ['sh', 'bash', 'zsh'] },
+        { name: 'YAML', extensions: ['yaml', 'yml'] },
+        { name: 'XML', extensions: ['xml', 'svg'] },
+      ]
+      // Put the most relevant filter first (after All Files) for convenience.
+      const langToFilter: Record<string, string> = {
+        markdown: 'Markdown',
+        html: 'HTML',
+        javascript: 'JavaScript',
+        typescript: 'TypeScript',
+        jsx: 'JavaScript',
+        tsx: 'TypeScript',
+        json: 'JSON',
+        css: 'CSS',
+        python: 'Python',
+        go: 'Go',
+        rust: 'Rust',
+        java: 'Java',
+        c: 'C / C++',
+        cpp: 'C / C++',
+        shell: 'Shell',
+        yaml: 'YAML',
+        xml: 'XML',
+        text: 'Text',
+      }
+      const preferred = langToFilter[fresh.language]
+      if (preferred) {
+        const idx = filters.findIndex((f) => f.name === preferred)
+        if (idx > 0) {
+          const [f] = filters.splice(idx, 1)
+          filters.splice(1, 0, f)
+        }
+      }
       const result = await window.api.fs.saveDialog({
         title: 'Save file',
         defaultPath: suggested,
-        filters: [
-          { name: 'All Files', extensions: ['*'] },
-          { name: 'Markdown', extensions: ['md'] },
-          { name: 'HTML', extensions: ['html', 'htm'] },
-          { name: 'Text', extensions: ['txt'] },
-        ],
+        filters,
       })
       if (result.canceled || !result.filePath) return false
       target = result.filePath
@@ -853,12 +944,16 @@ export const useAppStore = create<AppState>((set, get) => ({
       // immediately instead of treating the file as plain text.
       const language = fresh.path && !saveAs ? fresh.language : modeForPath(target).language
       const previous = fresh.path
+      const live = get().tabs.find((t) => t.id === id)
+      const liveContent = getEditor(id)?.getContent() ?? live?.content ?? content
+      const changedDuringSave = normaliseEol(liveContent) !== normaliseEol(content)
       get().updateTab(id, {
         path: target,
         name: target.split(/[\\/]/).pop() ?? target,
         language,
         mode: modeForPath(target).mode,
-        dirty: false,
+        dirty: changedDuringSave,
+        content: changedDuringSave ? liveContent : content,
         savedContent: normaliseEol(content),
       })
       // Watch every saved path: the first save and Save As used to leave the

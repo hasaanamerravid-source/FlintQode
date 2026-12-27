@@ -210,7 +210,7 @@ export function createApi(): FlintQodeApi {
     info: (): Promise<AppInfo> => {
       if (!isTauri()) {
         return Promise.resolve({
-          version: '1.8.4',
+          version: '1.8.5',
           build: 'dev',
           commit: 'browser',
           tauri: 'browser preview',
@@ -270,6 +270,7 @@ export function createApi(): FlintQodeApi {
           } | null
         }>('git_status', { path }),
       diff: (path: string) => call<string>('git_diff', { path }),
+      headContent: (path: string) => call<string | null>('git_head_content', { path }),
       log: (path: string, limit?: number) => call<string[]>('git_log', { path, limit: limit ?? 30 }),
       blame: (path: string) => call<string[]>('git_blame', { path }),
       commit: (cwd: string, message: string) => call<string>('git_commit', { cwd, message }),

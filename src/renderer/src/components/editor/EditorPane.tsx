@@ -51,14 +51,12 @@ export function EditorPane(): JSX.Element {
   const splitView = createMemo(() => useAppStore().splitView)
   const t = useT()
 
-  let editorView: EditorView | null = null
+  const [editorView, setEditorView] = createSignal<EditorView | null>(null)
   const [minimapRevision, setMinimapRevision] = createSignal(0)
   const touchMinimap = (): void => {
     setMinimapRevision((value) => value + 1)
   }
   const [source, setSource] = createSignal('')
-  let splitRatio = 0.5
-  let splitEl!: HTMLDivElement
 
   createEffect(
     () => useAppStore().activeTabId,
@@ -67,7 +65,7 @@ export function EditorPane(): JSX.Element {
       // buffer into the store while unmounting, so the preview is never stale.
       const fresh = useAppStore.getState().tabs.find((entry) => entry.id === activeTabId)
       setSource(fresh?.content ?? '')
-      editorView = null
+      setEditorView(null)
     },
   )
 
@@ -114,21 +112,53 @@ export function EditorPane(): JSX.Element {
       }
     >
       {(tab) => {
-        const startSplitDrag = (e: MouseEvent): void => {
-          e.preventDefault()
-          const container = splitEl?.parentElement
+        /*
+         * Resize the pane immediately left of a divider. Both the source split
+         * and the markdown preview divider use this; the old handler wrote the
+         * new width onto the divider itself (or was not attached at all), so
+         * dragging did nothing.
+         */
+        const resizeLeftPane = (divider: HTMLElement, deltaX: number, startWidth: number): void => {
+          const container = divider.parentElement
           if (!container) return
-          const move = (ev: MouseEvent): void => {
-            const rect = container.getBoundingClientRect()
-            splitRatio = Math.min(0.85, Math.max(0.15, (ev.clientX - rect.left) / rect.width))
-            if (splitEl) splitEl.style.flexBasis = `${splitRatio * 100}%`
-          }
+          const max = Math.max(160, container.getBoundingClientRect().width - 160)
+          const width = Math.min(max, Math.max(160, startWidth + deltaX))
+          const left = divider.previousElementSibling as HTMLElement | null
+          if (left) left.style.flex = `0 0 ${width}px`
+        }
+
+        const startDividerDrag = (e: MouseEvent): void => {
+          if (e.button !== 0) return
+          e.preventDefault()
+          const divider = e.currentTarget as HTMLElement
+          const left = divider.previousElementSibling as HTMLElement | null
+          const container = divider.parentElement
+          if (!left || !container) return
+          const startX = e.clientX
+          const startWidth = left.getBoundingClientRect().width
+          const previousSelect = document.body.style.userSelect
+          const previousCursor = document.body.style.cursor
+          document.body.style.userSelect = 'none'
+          document.body.style.cursor = 'col-resize'
+          const move = (ev: MouseEvent): void => resizeLeftPane(divider, ev.clientX - startX, startWidth)
           const up = (): void => {
+            document.body.style.userSelect = previousSelect
+            document.body.style.cursor = previousCursor
             document.removeEventListener('mousemove', move)
             document.removeEventListener('mouseup', up)
           }
           document.addEventListener('mousemove', move)
           document.addEventListener('mouseup', up)
+        }
+
+        const onDividerKeyDown = (e: KeyboardEvent): void => {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+          e.preventDefault()
+          const divider = e.currentTarget as HTMLElement
+          const left = divider.previousElementSibling as HTMLElement | null
+          if (!left) return
+          const step = e.shiftKey ? 48 : 16
+          resizeLeftPane(divider, e.key === 'ArrowLeft' ? -step : step, left.getBoundingClientRect().width)
         }
 
         const showSource = (): boolean => tab().view !== 'preview'
@@ -141,7 +171,7 @@ export function EditorPane(): JSX.Element {
           (view) => {
             if (view === 'source' || tab().mode !== 'markdown') return
             const stored = useAppStore.getState().tabs.find((entry) => entry.id === tab().id)?.content ?? ''
-            setSource(editorView?.state.doc.toString() ?? stored)
+            setSource(editorView()?.state.doc.toString() ?? stored)
           },
         )
 
@@ -192,7 +222,7 @@ export function EditorPane(): JSX.Element {
                     tab={tab()}
                     onContentChange={handleContentChange}
                     onViewReady={(view) => {
-                      editorView = view
+                      setEditorView(view)
                       touchMinimap()
                     }}
                     onEditorActivity={touchMinimap}
@@ -201,7 +231,7 @@ export function EditorPane(): JSX.Element {
                   <Show when={settings().showMinimap && !settings().lowMemory}>
                     <Loading fallback={null}>
                       <Minimap
-                        getView={() => editorView}
+                        getView={() => editorView()}
                         revision={minimapRevision()}
                         width={settings().minimapWidth}
                       />
@@ -210,7 +240,16 @@ export function EditorPane(): JSX.Element {
                 </div>
               </Show>
               <Show when={showSource() && splitView()}>
-                <div class="split-divider" title="Both panes edit the same buffer" />
+                <div
+                  class="split-divider"
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Resize editor panes"
+                  tabindex={0}
+                  title="Drag to resize — both panes edit the same buffer"
+                  onMouseDown={startDividerDrag}
+                  onKeyDown={onDividerKeyDown}
+                />
               </Show>
               <Show when={showSource() && splitView()}>
                 <div class="editor-pane">
@@ -220,11 +259,13 @@ export function EditorPane(): JSX.Element {
               <Show when={showSource() && showPreview()}>
                 <div
                   class="split-divider"
-                  ref={(el) => {
-                    splitEl = el
-                  }}
-                  onMouseDown={startSplitDrag}
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Resize preview pane"
+                  tabindex={0}
                   title="Drag to resize"
+                  onMouseDown={startDividerDrag}
+                  onKeyDown={onDividerKeyDown}
                 />
               </Show>
               <Show when={showPreview()}>

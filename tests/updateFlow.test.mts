@@ -133,3 +133,11 @@ test('a native failure is shown with next steps and the button is released', asy
   assert.equal(statuses.at(-1), 'settings.updatesFailed:network down settings.updatesFailedHint')
   assert.equal(busyStates.at(-1), false)
 })
+
+test('the phase hook reports every stage', async () => {
+  const { deps, answers } = setup()
+  answers.push(true, true)
+  const phases: string[] = []
+  await runUpdateFlow({ ...deps, phase: (phase) => phases.push(phase) })
+  assert.deepEqual(phases, ['checking', 'available', 'downloading', 'downloaded', 'installing', 'installed'])
+})

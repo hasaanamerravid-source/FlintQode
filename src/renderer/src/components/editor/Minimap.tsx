@@ -244,8 +244,10 @@ export function Minimap(props: MinimapProps): JSX.Element {
     // Viewport indicator.
     const scrollTop = view.scrollDOM.scrollTop
     const clientHeight = view.scrollDOM.clientHeight || 1
-    const topLine = doc.lineAt(Math.min(scrollTop + 1, doc.length)).number
-    const bottomLine = doc.lineAt(Math.min(scrollTop + clientHeight, doc.length)).number
+    const topBlock = view.lineBlockAtHeight(scrollTop)
+    const bottomBlock = view.lineBlockAtHeight(scrollTop + clientHeight)
+    const topLine = doc.lineAt(Math.min(topBlock.from, doc.length)).number
+    const bottomLine = doc.lineAt(Math.min(bottomBlock.from, doc.length)).number
     const viewTop = (topLine - 1) * LINE_HEIGHT - offset
     const viewBottom = (bottomLine - 1) * LINE_HEIGHT + LINE_HEIGHT - offset
     if (viewBottom > 0 && viewTop < h) {

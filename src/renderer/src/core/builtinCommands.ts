@@ -22,6 +22,7 @@ import {
   trimTrailingWhitespace,
 } from './transforms'
 import { languageLabel } from './languages'
+import { diffAgainstHead } from './gitGutter'
 import { applyCodeAction, findReferences, goToDefinition, renameSymbol, searchWorkspaceSymbols } from './lspCommands'
 import { FILE_FILTERS } from './defaults'
 import { projectFolder } from './projectConfig'
@@ -128,7 +129,18 @@ async function showGitDiff(): Promise<void> {
     return
   }
   try {
-    const diff = await window.api.git.diff(path)
+    // Diff the live buffer, not the last save on disk: unsaved edits belong to
+    // the diff the user is looking at.
+    const view = activeView()
+    const content = view?.state.doc.toString() ?? activeTab()?.content ?? ''
+    const api = window.api?.git
+    let diff: string
+    if (api?.headContent) {
+      const head = await api.headContent(path)
+      diff = diffAgainstHead(path, head, content)
+    } else {
+      diff = (await api?.diff?.(path)) ?? ''
+    }
     if (!diff || !diff.trim()) {
       state.toast('No changes relative to git', 'info')
       return
@@ -1101,7 +1113,10 @@ export const builtinCommands: Command[] = [
     title: 'Toggle dark / light theme',
     category: 'View',
     run: () => {
-      const next = store().settings.theme === 'dark' ? 'light' : 'dark'
+      const current = store().settings
+      const prefersDark = typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches
+      const isDark = current.theme === 'dark' || (current.theme === 'system' && prefersDark)
+      const next = isDark ? 'light' : 'dark'
       store().setSettings({ theme: next })
       void store().saveSettings()
     },

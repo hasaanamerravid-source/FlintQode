@@ -61,3 +61,12 @@ test('commands that need a value are real submenus', () => {
     false,
   )
 })
+
+test('menu shortcut labels match the command registry', () => {
+  for (const item of allItems()) {
+    if (item.separator || (item.items && item.items.length > 0)) continue
+    const cmd = getCommand(item.id) ?? getCommand(item.id.split(':')[0] ?? '')
+    assert.ok(cmd, `menu action ${item.id} has no command`)
+    assert.equal(item.shortcut ?? '', cmd.shortcut ?? '', `${item.id} shortcut should match the registry`)
+  }
+})

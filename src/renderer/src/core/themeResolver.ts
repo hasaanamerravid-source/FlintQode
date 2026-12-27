@@ -96,12 +96,13 @@ export function settingsAreDark(theme?: string): boolean {
 }
 
 /**
- * Pick the syntax theme that fits the editor surface.
+ * Pick the syntax theme for the editor.
  *
- * In "theme" mode the editor paints its own background, so the chosen theme is
- * used as-is. In "app" mode the editor borrows the window colours, which means
- * a light palette on a dark window (or the reverse) would be unreadable; pair
- * the palette with the window instead of showing invisible text.
+ * In "theme" mode the editor paints its own background and the chosen theme
+ * is used as-is. In "app" mode the surface borrows the window colours, but
+ * the syntax palette stays the one the user chose: replacing it silently made
+ * picking a theme look broken. Only the base dark/light flag follows the
+ * window so CodeMirror's own defaults match the surface around the editor.
  */
 export function editorTheme(settings: {
   syntaxTheme: string
@@ -112,7 +113,7 @@ export function editorTheme(settings: {
   if (settings.editorBackground !== 'app') return chosen
   const dark = settingsAreDark(settings.theme)
   if (chosen.dark === dark) return chosen
-  return resolveTheme(dark ? 'darcula' : 'intellij-light')
+  return { ...chosen, dark }
 }
 
 /**
