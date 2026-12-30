@@ -5,37 +5,37 @@
     {
       "name": "FlintQode_1.8.6_amd64.deb",
       "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.8.6/FlintQode_1.8.6_amd64.deb",
-      "sha256": "c1f861bba30b39966f851ff7e208b9a848b69c5947688995915b8d14dcc71ee1"
+      "sha256": "2598e208f1f04a51866cceb200ae1f50459d94746e765d817e348e73a4eba6c6"
     },
     {
       "name": "FlintQode_1.8.6_amd64.AppImage",
       "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.8.6/FlintQode_1.8.6_amd64.AppImage",
-      "sha256": "5d9dcf8da9c64486e98e026a2274600b9c8bdb69b49ab031c2e25400ca61f260"
+      "sha256": "e31950163950aed0bc769590132fda125f73b2657bd1da06f3884fb2b530eece"
     },
     {
       "name": "FlintQode-1.8.6-1.x86_64.rpm",
       "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.8.6/FlintQode-1.8.6-1.x86_64.rpm",
-      "sha256": "25ece644cb7cbdfc922b6ce7b6dc4bf639663a87647a454cfb0b5c9343d134f2"
+      "sha256": "566804a315517f45cd15f917558b4fa4a8643c737ed7a97f2ac458f1c94fdb8f"
     },
     {
       "name": "FlintQode_1.8.6_x64-setup.exe",
       "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.8.6/FlintQode_1.8.6_x64-setup.exe",
-      "sha256": "358f92f2c8e1f2795a8490d92320b61718da63b658bca84a8662b5f2b4d8ba22"
+      "sha256": "6d0fefb44388831827b4600760025dee37e8e3193b31e12fa522715c4fca4f57"
     },
     {
       "name": "FlintQode_1.8.6_x64_en-US.msi",
       "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.8.6/FlintQode_1.8.6_x64_en-US.msi",
-      "sha256": "d1ab96a2fa82d7065d25c9d0358e1b1b3831b345cf6a04c07336db592a2f4f1c"
+      "sha256": "700ac03355f0ad04c2fe65d5a5cfd930e68c47c958ef1ab55f8174833425ada5"
     },
     {
       "name": "FlintQode_1.8.6_universal.dmg",
       "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.8.6/FlintQode_1.8.6_universal.dmg",
-      "sha256": "e8f8133b2d7fcfd48adb8beaf0c8a3df2ef376486b880611b46ea2aaa1680aa2"
+      "sha256": "e60d8367343bb11606ff8671975d2030a1b1344ca1cb4d21a9fea811c2b72b49"
     },
     {
       "name": "FlintQode_1.8.6_universal.app.tar.gz",
       "url": "https://github.com/hasaanamerravid-source/FlintQode/releases/download/v1.8.6/FlintQode_1.8.6_universal.app.tar.gz",
-      "sha256": "de1a24bb44d1e57c4b6daee2f13506776029cd4346dca9026282a471f183842a"
+      "sha256": "43421918acce1e8d368d3aa2c105744483c4438b9a93ab3e9ad1c8dd989a5773"
     }
   ]
 }
