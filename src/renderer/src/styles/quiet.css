@@ -1,58 +1,14 @@
 /* ------------------------------------------------------------------ *
- * FlintQode - Quiet Terminal motion
+ * FlintQode - motion layer
  *
- * Loaded last. The world stays still in its surfaces: no glass, no
- * gradients, no shadows, square corners (except the round window
- * controls). Motion is purposeful and terminal-like: quick state
- * feedback, a cursor that settles onto the active tab, and overlays that
- * enter from the edge they belong to. Only opacity, colour and transform
- * animate; nothing moves on a timer or loops.
+ * Loaded after the visual system. Motion is short and purposeful:
+ * overlays and panels enter from their edge, controls give quick press
+ * feedback, and only opacity, colour and transform animate. Timing tokens
+ * live in tokens.css. Reduced-motion, animations-off and power-save all
+ * collapse to no motion.
  * ------------------------------------------------------------------ */
 
-:root {
-  /* Strong ease-out for feedback, a steeper drawer curve for panels. */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease: var(--ease-out);
-  --dur-press: 100ms;
-  --dur-ui: 140ms;
-  --dur-enter: 180ms;
-}
-
-/* This world is drawn with rules: no corner is ever rounded - except the
-   window controls, which follow the desktop convention of round buttons. */
-:root *:not(.window-control),
-:root *:not(.window-control)::before,
-:root *:not(.window-control)::after {
-  border-radius: 0 !important;
-}
-
-.window-control {
-  border-radius: 50% !important;
-}
-
-/* Surfaces stay flat and opaque. Motion below uses colour, opacity and
-   transform only, so none of these ever need a compositor effect. */
-:root,
-:root *,
-:root *::before,
-:root *::after {
-  background-image: none !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  box-shadow: none !important;
-  text-shadow: none !important;
-  will-change: auto !important;
-}
-
-/* Use the canonical mark at its exact size; do not let old text rules or a
-   scaled welcome card shrink it. */
-.titlebar-logo {
-  width: 18px !important;
-  height: 18px !important;
-  padding: 0 !important;
-}
-
+/* Use the canonical mark at its exact size. */
 .titlebar-logo img,
 .welcome-card img[aria-hidden='true'] {
   max-width: none !important;
@@ -61,11 +17,11 @@
 
 /* Keep the indent guides: CodeMirror draws them with a left border. */
 .cm-indent-guides {
-  border-left: 1px solid var(--border-strong, #3a3731) !important;
+  border-left: 1px solid var(--border) !important;
 }
 
 /* ------------------------------------------------------------------ *
- * Motion
+ * Keyframes
  * ------------------------------------------------------------------ */
 
 @keyframes fq-fade-in {
@@ -80,33 +36,33 @@
 @keyframes fq-modal-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(6px) scale(0.995);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
 @keyframes fq-palette-in {
   from {
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(-6px) scale(0.995);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
 @keyframes fq-menu-in {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(-4px) scale(0.995);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -143,21 +99,14 @@
   }
 }
 
-/* The active-tab block is a terminal cursor: it snaps in and settles once. */
-@keyframes fq-cursor-in {
-  0% {
+@keyframes fq-popover-in {
+  from {
     opacity: 0;
-    transform: scaleY(0.2);
+    transform: translateY(4px) scale(0.99);
   }
-  55% {
+  to {
     opacity: 1;
-  }
-  70% {
-    opacity: 0.35;
-  }
-  100% {
-    opacity: 1;
-    transform: scaleY(1);
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -172,26 +121,30 @@ textarea {
     color var(--dur-press) var(--ease-out),
     border-color var(--dur-press) var(--ease-out),
     opacity var(--dur-press) var(--ease-out),
-    transform var(--dur-press) var(--ease-out);
+    box-shadow var(--dur-press) var(--ease-out);
 }
 
 .panel-item,
 .explorer-row,
 .outline-item,
-.problem-row,
+.problem-entry,
 .run-entry,
 .palette-item,
 .settings-tab,
-.sidebar-tab,
-.bottom-tab,
+.sidebar-view-tab,
 .workbench-dock-tab,
 .workbench-rail-item,
-.activity-item,
-.tab,
-.titlebar-tab,
+.rail-buffer-main,
+.rail-buffer-close,
+.buffer-switcher-main,
+.buffer-switcher-close,
+.dock-item,
+.dock-command,
+.dock-menu-item,
 .plugin-card,
 .theme-card,
 .extension-card,
+.icon-card,
 .syntax-color-row,
 .main-menu-item,
 .main-menu-section,
@@ -206,26 +159,28 @@ textarea {
     background-color var(--dur-ui) var(--ease-out),
     color var(--dur-ui) var(--ease-out),
     border-color var(--dur-ui) var(--ease-out),
-    opacity var(--dur-ui) var(--ease-out),
-    transform var(--dur-ui) var(--ease-out);
+    opacity var(--dur-ui) var(--ease-out);
 }
 
-.workbench-dock-resizer::before {
+.workbench-dock-resizer::after {
   transition: background-color var(--dur-ui) var(--ease-out);
 }
 
-/* A press is a single pixel, like a key going down. */
-.btn:active,
-.panel-button:active,
-.welcome-action:active,
-.main-menu-item:active,
-.terminal-idle-start:active,
-.explorer-idle-open:active,
-button.icon-btn:active,
-.tb-btn:active,
-.main-menu-button:active,
-.window-control:active:not(:disabled) {
-  transform: translateY(1px);
+/* Press feedback: a quick, small scale. Disabled controls stay still. */
+.btn:not(:disabled):active,
+.panel-button:not(:disabled):active,
+.welcome-action:not(:disabled):active,
+.main-menu-item:not(:disabled):active,
+.terminal-idle-start:not(:disabled):active,
+.explorer-idle-open:not(:disabled):active,
+.icon-btn:not(:disabled):active,
+.tb-btn:not(:disabled):active,
+.main-menu-button:not(:disabled):active,
+.window-control:not(:disabled):active,
+.workbench-rail-item:not(:disabled):active,
+.dock-item:not(:disabled):active,
+.dock-command:not(:disabled):active {
+  transform: scale(0.96);
 }
 
 /* Text actions are wider than a square icon button. The header close
@@ -240,19 +195,17 @@ button.icon-btn:active,
 
 .modal-header .icon-btn {
   width: 28px;
+  min-width: 28px;
   padding: 0;
 }
 
 @media (hover: none) {
   /* Touch has no hover to reveal the close control. */
   .tab-close,
-  .terminal-tab-close {
+  .terminal-tab-close,
+  .rail-buffer-close,
+  .buffer-switcher-close {
     opacity: 1;
-  }
-
-  .theme-card:hover,
-  .plugin-card:hover {
-    transform: none;
   }
 }
 
@@ -278,27 +231,31 @@ button.icon-btn:active,
 }
 
 .main-menu-panel,
-.main-menu-submenu {
-  animation: fq-menu-in var(--dur-ui) var(--ease-out) backwards;
+.main-menu-submenu,
+.rail-popover,
+.dock-menu {
+  animation: fq-popover-in 140ms var(--ease-out) backwards;
+}
+
+.buffer-switcher {
+  animation: fq-popover-in 160ms var(--ease-out) backwards;
 }
 
 .workbench-dock {
-  animation: fq-drawer-up 200ms var(--ease-drawer) backwards;
+  animation: fq-drawer-up var(--dur-enter) var(--ease-drawer) backwards;
 }
 
 .workbench-sidebar {
   animation: fq-drawer-left var(--dur-enter) var(--ease-drawer) backwards;
 }
 
+.statusbar {
+  animation: fq-drawer-up 180ms var(--ease-out) backwards;
+}
+
 .workbench-sidebar-content > .panel,
 .workbench-dock-body > .panel {
   animation: fq-fade-in var(--dur-ui) var(--ease-out) backwards;
-}
-
-.titlebar-tab.active::before,
-.tab.active::before {
-  transform-origin: center;
-  animation: fq-cursor-in var(--dur-enter) var(--ease-out) backwards;
 }
 
 /* ------------------------ reduced motion -------------------------- */

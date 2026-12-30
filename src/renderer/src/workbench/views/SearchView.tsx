@@ -89,21 +89,15 @@ export function SearchView(): JSX.Element {
 
   return (
     <div class="panel search-view">
-      <div class="workbench-view-bar">
-        <span class="panel-title">{t('panel.search')}</span>
-        <span class="panel-subtitle">
-          <Show
-            when={searching()}
-            fallback={
-              <Show when={matches().length > 0}>
-                {t('panel.searchHits', { count: matches().length, files: groups().length })}
-              </Show>
-            }
-          >
-            {t('panel.searching')}
-          </Show>
-        </span>
-      </div>
+      <Show when={searching() || matches().length > 0}>
+        <div class="workbench-view-bar search-summary">
+          <span class="panel-subtitle">
+            {searching()
+              ? t('panel.searching')
+              : t('panel.searchHits', { count: matches().length, files: groups().length })}
+          </span>
+        </div>
+      </Show>
       <div class="search-fields">
         <input
           class="panel-input"

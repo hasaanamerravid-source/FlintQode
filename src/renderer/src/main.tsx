@@ -10,6 +10,7 @@ import './styles/app.css'
 import './styles/appearance.css'
 import './styles/workbench.css'
 import './core/syntaxThemes.css'
+import './styles/tokens.css'
 import './styles/design-system.css'
 import './styles/quiet.css'
 

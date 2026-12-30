@@ -23,14 +23,23 @@ import {
 } from './transforms'
 import { languageLabel } from './languages'
 import { diffAgainstHead } from './gitGutter'
-import { applyCodeAction, findReferences, goToDefinition, renameSymbol, searchWorkspaceSymbols } from './lspCommands'
+import {
+  applyCodeAction,
+  findReferences,
+  formatDocument,
+  goToDefinition,
+  renameSymbol,
+  searchWorkspaceSymbols,
+} from './lspCommands'
 import { FILE_FILTERS } from './defaults'
 import { projectFolder } from './projectConfig'
 import { relativeToWorkspace } from './pathUtils'
 import { expandToLine, expandToWord, findAllMatches, wordRangeAt } from './selectionTools'
 import { lastWorkspace } from './recentWorkspaces'
-import { cursorMatchingBracket } from '@codemirror/commands'
-import { EditorSelection } from '@codemirror/state'
+import { addCursorAbove, addCursorBelow, cursorMatchingBracket, toggleComment } from '@codemirror/commands'
+import { foldAll, foldCode, unfoldAll, unfoldCode } from '@codemirror/language'
+import { EditorSelection, type StateCommand } from '@codemirror/state'
+import type { EditorView } from '@codemirror/view'
 
 const store = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
 
@@ -83,6 +92,42 @@ function applyTransform(fn: (text: string) => string): void {
   if (result === target) return
   if (hasSelection) editor.replaceSelection(result)
   else editor.setContent(result)
+}
+
+/** Insert an empty line above or below the current line and put the cursor on it. */
+function insertLineNextTo(where: 'above' | 'below'): void {
+  const view = activeView()
+  if (!view) return
+  const range = view.state.selection.main
+  const line = view.state.doc.lineAt(range.to)
+  if (where === 'above') {
+    view.dispatch({
+      changes: { from: line.from, insert: '\n' },
+      selection: { anchor: line.from },
+    })
+  } else {
+    view.dispatch({
+      changes: { from: line.to, insert: '\n' },
+      selection: { anchor: line.to + 1 },
+    })
+  }
+  view.focus()
+}
+
+/** Run a CodeMirror state command against the active editor. */
+function runStateCommand(command: StateCommand): void {
+  const view = activeView()
+  if (!view) return
+  command({ state: view.state, dispatch: (transaction) => view.dispatch(transaction) })
+  view.focus()
+}
+
+/** Run a CodeMirror view command against the active editor. */
+function runViewCommand(command: (view: EditorView) => boolean): void {
+  const view = activeView()
+  if (!view) return
+  command(view)
+  view.focus()
 }
 
 const closedTabs: { path: string | null; name: string; content: string; language: string }[] = []
@@ -462,6 +507,87 @@ export const builtinCommands: Command[] = [
       }
       // Rich text: fall back to the native selection of the editable area.
       document.execCommand('selectAll')
+    },
+  },
+  {
+    id: 'edit.toggleComment',
+    title: 'Toggle comment',
+    category: 'Edit',
+    shortcut: 'Ctrl+/',
+    run: () => {
+      runStateCommand(toggleComment)
+    },
+  },
+  {
+    id: 'edit.insertLineBefore',
+    title: 'Insert line above',
+    category: 'Edit',
+    shortcut: 'Ctrl+Shift+Enter',
+    run: () => {
+      insertLineNextTo('above')
+    },
+  },
+  {
+    id: 'edit.insertLineAfter',
+    title: 'Insert line below',
+    category: 'Edit',
+    shortcut: 'Ctrl+Enter',
+    run: () => {
+      insertLineNextTo('below')
+    },
+  },
+  {
+    id: 'edit.addCursorAbove',
+    title: 'Add cursor above',
+    category: 'Edit',
+    shortcut: 'Ctrl+Alt+ArrowUp',
+    run: () => {
+      runViewCommand(addCursorAbove)
+    },
+  },
+  {
+    id: 'edit.addCursorBelow',
+    title: 'Add cursor below',
+    category: 'Edit',
+    shortcut: 'Ctrl+Alt+ArrowDown',
+    run: () => {
+      runViewCommand(addCursorBelow)
+    },
+  },
+  {
+    id: 'edit.fold',
+    title: 'Fold code at cursor',
+    category: 'Edit',
+    shortcut: 'Ctrl+Shift+[',
+    run: () => {
+      runViewCommand(foldCode)
+    },
+  },
+  {
+    id: 'edit.unfold',
+    title: 'Unfold code at cursor',
+    category: 'Edit',
+    shortcut: 'Ctrl+Shift+]',
+    run: () => {
+      runViewCommand(unfoldCode)
+    },
+  },
+  {
+    id: 'edit.foldAll',
+    title: 'Fold all',
+    category: 'Edit',
+    shortcut: 'Ctrl+Alt+[',
+    run: () => {
+      runViewCommand(foldAll)
+    },
+  },
+  {
+    id: 'edit.unfoldAll',
+    title: 'Unfold all',
+    category: 'Edit',
+    shortcut: 'Ctrl+Alt+]',
+    run: () => {
+      runViewCommand(unfoldAll)
     },
   },
   {
@@ -1329,6 +1455,15 @@ export const builtinCommands: Command[] = [
   },
   /* ------------------- encode / decode helpers -------------------- */
   /* ---------------------- format documents ------------------------ */
+  {
+    id: 'format.format',
+    title: 'Format document',
+    category: 'Format',
+    shortcut: 'Shift+Alt+F',
+    run: async () => {
+      await formatDocument()
+    },
+  },
   {
     id: 'format.jsonPretty',
     title: 'Format JSON',

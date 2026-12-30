@@ -603,7 +603,18 @@ export const useAppStore = create<AppState>((set, get) => ({
       ...restoreTabs.map((tab) => tab.path).filter((path): path is string => Boolean(path)),
     ]
     const fs = window.api.fs as typeof window.api.fs & { existsMany(paths: string[]): Promise<boolean[]> }
-    const present = pathsToCheck.length ? await fs.existsMany(pathsToCheck) : []
+    // A missing/failed existence check must never brick start-up: if the bridge
+    // is unavailable (browser preview, transient IPC failure) keep every entry
+    // and let open-time checks deal with genuinely missing files.
+    let present: boolean[] = []
+    if (pathsToCheck.length) {
+      try {
+        present = await fs.existsMany(pathsToCheck)
+      } catch (error) {
+        console.warn('[startup] existsMany failed; keeping recent entries', error)
+        present = pathsToCheck.map(() => true)
+      }
+    }
     // Drop every recent entry that points at a missing file: a deleted recent
     // file or workspace must never break the start-up.
     settings.recentFiles = recentPaths.filter((_, index) => present[index]).slice(0, 20)

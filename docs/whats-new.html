@@ -1,92 +1,188 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>What's new — FlintQode</title>
-  <meta name="description" content="Fixes and changes in FlintQode v1.8.5." />
-  <link rel="canonical" href="https://hasaanamerravid-source.github.io/FlintQode/whats-new.html" />
-  <link rel="stylesheet" href="assets/css/style.css" />
-  <link rel="icon" type="image/png" href="assets/img/favicon.png" />
-  <noscript>
-    <div style="padding:0.7rem 1rem;background:var(--surface-2);color:var(--ink-soft);text-align:center;font-size:0.85rem;">
-      JavaScript is off. All content remains available.
-    </div>
-  </noscript>
-</head>
-<body>
-  <a href="#main" class="skip-link">Skip to content</a>
-  <header class="site-header">
-    <div class="header-inner">
-      <a href="index.html" class="nav-brand"><img src="assets/img/logo.png" alt="" class="nav-logo" width="28" height="28" />Flint<span class="accent">Qode</span></a>
-      <nav class="nav-links">
-        <a href="index.html#features">Features</a>
-        <a href="downloads.html">Downloads</a>
-        <a href="versions.html">Versions</a>
-        <a href="requirements.html">Requirements</a>
-        <a href="whats-new.html" class="active">What's new</a>
-        <a href="built-with.html">Built with</a>
-        <a href="faqs.html">FAQs</a>
-        <a href="stats.html">Stats</a>
-        <button class="theme-btn" aria-label="Toggle colour theme" id="themeToggle" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
-      </nav>
-    </div>
-  </header>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>What's new — FlintQode</title>
+    <meta name="description" content="Fixes and changes in FlintQode v1.8.6." />
+    <link rel="canonical" href="https://hasaanamerravid-source.github.io/FlintQode/whats-new.html" />
+    <link rel="stylesheet" href="assets/css/style.css" />
+    <link rel="icon" type="image/png" href="assets/img/favicon.png" />
+    <noscript>
+      <div
+        style="
+          padding: 0.7rem 1rem;
+          background: var(--surface-2);
+          color: var(--ink-soft);
+          text-align: center;
+          font-size: 0.85rem;
+        "
+      >
+        JavaScript is off. All content remains available.
+      </div>
+    </noscript>
+  </head>
+  <body>
+    <a href="#main" class="skip-link">Skip to content</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="index.html" class="nav-brand"
+          ><img src="assets/img/logo.png" alt="" class="nav-logo" width="28" height="28" />Flint<span class="accent"
+            >Qode</span
+          ></a
+        >
+        <nav class="nav-links">
+          <a href="index.html#features">Features</a>
+          <a href="downloads.html">Downloads</a>
+          <a href="versions.html">Versions</a>
+          <a href="requirements.html">Requirements</a>
+          <a href="whats-new.html" class="active">What's new</a>
+          <a href="built-with.html">Built with</a>
+          <a href="faqs.html">FAQs</a>
+          <a href="stats.html">Stats</a>
+          <button class="theme-btn" aria-label="Toggle colour theme" id="themeToggle" type="button">
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+            </svg>
+          </button>
+        </nav>
+      </div>
+    </header>
 
-  <main>
-  <section class="section" id="main">
-    <div class="section-inner">
-      <div class="section-head">
-        <span class="kicker">Release notes</span>
-        <h2>What's new in FlintQode 1.8.5</h2>
-        <p>Released 2026-12-20.</p>
-      </div>
-      <div class="whats-new">
-        <h3>1.8.5</h3>
-        <ul>
-          <li><strong>The window closes for real.</strong> Destroying a window with unsaved files went through a permission that was not granted, so "Discard and close" could fail silently. Closing now uses a native destroy command, runs as one in-flight flow with bounded timeouts, and always closes after the prompt.</li>
-          <li><strong>Quiet motion.</strong> The active tab cursor settles in once, dialogs, palette, menu, toasts, dock and sidebar enter from their edge, and controls respond with quick press feedback. Only opacity, colour and transform move, and reduced-motion and power-save stop it all.</li>
-          <li><strong>Consistent controls.</strong> Dialog text buttons fit their label instead of being squeezed into a square icon button, and tab close buttons stay visible on touch screens.</li>
-        </ul>
-        <h3>1.8.3</h3>
-        <ul>
-          <li>Round window buttons for minimize, maximize and close, following desktop convention.</li>
-        </ul>
-        <h3>1.8.2</h3>
-        <ul>
-          <li>Dead controls and dead code removed: browser-preview window buttons are disabled with a reason, the explorer header uses real icons, and the never-emitted native menu events and no-op menu bridge are gone.</li>
-          <li>Encoding conversion uses the editor buffer, so unsaved edits survive; zoom in matches every key spelling.</li>
-        </ul>
-        <h3>1.8.1</h3>
-        <ul>
-          <li>Settings access restored, Escape leaves focus mode, zoom and arrow-key shortcuts repaired, overloaded bindings resolved, Replace All confirms first, accessibility labels added, and a density pass.</li>
-        </ul>
-        <p style="margin-top:var(--space-4);">
-          <a href="downloads.html" class="btn btn-primary" data-download="primary">Download 1.8.5</a>
-          <a href="https://github.com/hasaanamerravid-source/FlintQode/blob/main/CHANGELOG.md" class="btn btn-ghost" target="_blank" rel="noopener">Full changelog</a>
-        </p>
-      </div>
-    </div>
-  </section>
-  </main>
+    <main>
+      <section class="section" id="main">
+        <div class="section-inner">
+          <div class="section-head">
+            <span class="kicker">Release notes</span>
+            <h2>What's new in FlintQode 1.8.6</h2>
+            <p>Released 2026-12-30.</p>
+          </div>
+          <div class="whats-new">
+            <h3>1.8.6</h3>
+            <ul>
+              <li>
+                <strong>Precision Workbench design.</strong> Matte graphite surfaces with 1px hairlines, off-white ink
+                and one flint-amber accent reserved for active cursors, modified state and focus rings, paired with a
+                crisp sans-serif chrome, monospace code and a contrast-checked light theme. The shell drops the top tab
+                strip for a floating breadcrumb/buffer pill, a right-edge buffer and toggle rail, a bottom command dock
+                and a true focus mode, with 120-180ms motion that respects reduced-motion and power-save.
+              </li>
+              <li>
+                <strong>Project explorer file operations.</strong> Right-click files, folders or the tree to create
+                files and folders inline, rename, duplicate, delete with confirmation, copy the path or reveal in the
+                system file manager. Open tabs follow renames and close when their file is deleted.
+              </li>
+              <li>
+                <strong>More editor commands.</strong> Toggle comment, insert line above/below, add cursor above/below
+                and fold/unfold code are now in the menu, command palette and shortcut registry.
+              </li>
+              <li>
+                <strong>Language server formatting.</strong> Format Document (<kbd>Shift+Alt+F</kbd>) formats the
+                document or the active selection through the language server.
+              </li>
+              <li>
+                <strong>Quieter settings and dialogs.</strong> Settings tabs stay on one row with a scrollable body;
+                Updates and About are factual panels rather than step lists and cards.
+              </li>
+              <li>
+                <strong>Startup and polish fixes.</strong> A failed startup file check can no longer leave the app stuck
+                on “Loading…”, the Find/Replace bar floats clear of the buffer pill, command-dock menus stay on screen
+                with full arrow-key navigation, and the right-rail buffer list closes on Escape.
+              </li>
+              <li>
+                <strong>Faster loads.</strong> Language grammars and the Solid runtime are split into separately cached
+                chunks, cutting the main application bundle from about 1.13 MB to 271 KB (roughly 394 KB to 85 KB
+                gzipped).
+              </li>
+              <li>
+                <strong>A new, original icon.</strong> The generic crystal is replaced by a bespoke flint
+                <code>&lt;/&gt;</code> mark — chiselled amber brackets with a light slash on matte graphite —
+                regenerated across every desktop, mobile, favicon and docs size from one source, with a crisp vector
+                mark in the title bar and a redrawn settings gear.
+              </li>
+            </ul>
+            <h3>1.8.5</h3>
+            <ul>
+              <li>
+                <strong>The window closes for real.</strong> Destroying a window with unsaved files went through a
+                permission that was not granted, so "Discard and close" could fail silently. Closing now uses a native
+                destroy command, runs as one in-flight flow with bounded timeouts, and always closes after the prompt.
+              </li>
+              <li>
+                <strong>Quiet motion.</strong> The active tab cursor settles in once, dialogs, palette, menu, toasts,
+                dock and sidebar enter from their edge, and controls respond with quick press feedback. Only opacity,
+                colour and transform move, and reduced-motion and power-save stop it all.
+              </li>
+              <li>
+                <strong>Consistent controls.</strong> Dialog text buttons fit their label instead of being squeezed into
+                a square icon button, and tab close buttons stay visible on touch screens.
+              </li>
+            </ul>
+            <h3>1.8.3</h3>
+            <ul>
+              <li>Round window buttons for minimize, maximize and close, following desktop convention.</li>
+            </ul>
+            <h3>1.8.2</h3>
+            <ul>
+              <li>
+                Dead controls and dead code removed: browser-preview window buttons are disabled with a reason, the
+                explorer header uses real icons, and the never-emitted native menu events and no-op menu bridge are
+                gone.
+              </li>
+              <li>
+                Encoding conversion uses the editor buffer, so unsaved edits survive; zoom in matches every key
+                spelling.
+              </li>
+            </ul>
+            <h3>1.8.1</h3>
+            <ul>
+              <li>
+                Settings access restored, Escape leaves focus mode, zoom and arrow-key shortcuts repaired, overloaded
+                bindings resolved, Replace All confirms first, accessibility labels added, and a density pass.
+              </li>
+            </ul>
+            <p style="margin-top: var(--space-4)">
+              <a href="downloads.html" class="btn btn-primary" data-download="primary">Download 1.8.6</a>
+              <a
+                href="https://github.com/hasaanamerravid-source/FlintQode/blob/main/CHANGELOG.md"
+                class="btn btn-ghost"
+                target="_blank"
+                rel="noopener"
+                >Full changelog</a
+              >
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
 
-  <footer class="site-footer">
-    <div class="footer-inner">
-      <div class="footer-brand">Flint<span class="accent">Qode</span></div>
-      <div class="footer-links">
-        <a href="index.html">Home</a>
-        <a href="downloads.html">Downloads</a>
-        <a href="versions.html">Versions</a>
-        <a href="requirements.html">Requirements</a>
-        <a href="whats-new.html" class="active">What's new</a>
-        <a href="built-with.html">Built with</a>
-        <a href="faqs.html">FAQs</a>
-        <a href="stats.html">Stats</a>
-        <a href="https://github.com/hasaanamerravid-source/FlintQode" target="_blank" rel="noopener">GitHub</a>
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-brand">Flint<span class="accent">Qode</span></div>
+        <div class="footer-links">
+          <a href="index.html">Home</a>
+          <a href="downloads.html">Downloads</a>
+          <a href="versions.html">Versions</a>
+          <a href="requirements.html">Requirements</a>
+          <a href="whats-new.html" class="active">What's new</a>
+          <a href="built-with.html">Built with</a>
+          <a href="faqs.html">FAQs</a>
+          <a href="stats.html">Stats</a>
+          <a href="https://github.com/hasaanamerravid-source/FlintQode" target="_blank" rel="noopener">GitHub</a>
+        </div>
+        <p class="footer-note">MIT Licensed · Built with Tauri 2, SolidJS 2 and CodeMirror 6.</p>
       </div>
-      <p class="footer-note">MIT Licensed · Built with Tauri 2, SolidJS 2 and CodeMirror 6.</p>
-    </div>
-  </footer>
-  <script src="assets/js/site.js" defer></script>
-</body>
+    </footer>
+    <script src="assets/js/site.js" defer></script>
+  </body>
 </html>

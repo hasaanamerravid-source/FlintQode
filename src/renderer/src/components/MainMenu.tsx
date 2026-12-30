@@ -25,20 +25,19 @@ const MENU_CSS = `
 }
 .main-menu-panel {
   position: absolute;
-  top: 0;
+  top: calc(var(--titlebar-height, 38px) + 4px);
   min-width: 210px;
   max-width: 340px;
-  padding: 0;
+  padding: 5px;
   display: flex;
   flex-direction: column;
-  border-radius: 0;
-  border: 1px solid var(--border-strong, #3a3731);
-  background: var(--bg-elevated, #141311);
-  box-shadow: none;
-  color: var(--fg, #e7e2d8);
+  border: 1px solid var(--border-strong, #3a3f48);
+  border-radius: 9px;
+  background: var(--bg-elevated, #181a1e);
+  box-shadow: var(--shadow-2, 0 12px 32px rgba(0, 0, 0, 0.42));
+  color: var(--fg, #e6e8ec);
   font-family: var(--font-ui);
   font-size: 12px;
-  text-transform: lowercase;
   outline: none;
   user-select: none;
 }
@@ -47,44 +46,43 @@ const MENU_CSS = `
 .main-menu-section {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  padding: 5px 10px;
+  min-height: 28px;
+  padding: 4px 9px;
   border: none;
-  border-radius: 0;
+  border-radius: 5px;
   background: transparent;
-  color: var(--fg-dim, #a9a29a);
+  color: var(--fg-dim, #b3b8c2);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 .main-menu-section:hover,
 .main-menu-highlight {
-  background: transparent;
-  color: var(--accent, #ff7a1a);
+  background: var(--bg-hover, #202329);
+  color: var(--fg-bright, #f7f8fa);
 }
 .main-menu-item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  padding: 4px 10px;
+  min-height: 28px;
+  padding: 4px 9px;
   border: none;
-  border-radius: 0;
+  border-radius: 5px;
   background: transparent;
-  color: var(--fg-dim, #a9a29a);
+  color: var(--fg-dim, #b3b8c2);
   font: inherit;
   text-align: left;
   cursor: pointer;
   white-space: nowrap;
 }
-.main-menu-item:hover {
-  background: var(--bg-hover, #1a1916);
-  color: var(--fg, #e7e2d8);
-}
+.main-menu-item:hover,
 .main-menu-item.main-menu-highlight {
-  background: var(--bg-hover, #1a1916);
-  color: var(--accent, #ff7a1a);
+  background: var(--bg-hover, #202329);
+  color: var(--fg-bright, #f7f8fa);
 }
 .main-menu-item-disabled {
   opacity: 0.45;
@@ -100,26 +98,26 @@ const MENU_CSS = `
   margin-left: 18px;
   font-family: var(--font-mono);
   font-size: 10px;
-  color: var(--fg-muted, #857e76);
+  color: var(--fg-muted, #7d8590);
 }
 .main-menu-separator {
   height: 1px;
-  margin: 4px 0;
-  background: var(--border, #24221e);
+  margin: 4px 2px;
+  background: var(--border, #272a30);
 }
 .main-menu-submenu {
   position: absolute;
   left: 100%;
   top: 0;
-  min-width: 240px;
+  min-width: 230px;
   max-height: calc(100vh - 24px);
   overflow-y: auto;
-  padding: 0;
-  border-radius: 0;
-  border: 1px solid var(--border-strong, #3a3731);
-  background: var(--bg-elevated, #141311);
-  box-shadow: none;
-  color: var(--fg, #e7e2d8);
+  padding: 5px;
+  border: 1px solid var(--border-strong, #3a3f48);
+  border-radius: 9px;
+  background: var(--bg-elevated, #181a1e);
+  box-shadow: var(--shadow-2, 0 12px 32px rgba(0, 0, 0, 0.42));
+  color: var(--fg, #e6e8ec);
   z-index: 1;
 }
 `
@@ -355,7 +353,7 @@ export function MainMenu(props: MainMenuProps): JSX.Element {
   return (
     <Show when={props.open}>
       <div
-        class={['main-menu', `main-menu-${props.anchor}`, props.className]}
+        class={['main-menu', `main-menu-${props.anchor ?? 'left'}`, props.className]}
         onMouseDown={(event) => {
           if (event.target === event.currentTarget) props.onClose()
         }}

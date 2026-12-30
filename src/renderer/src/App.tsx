@@ -5,7 +5,7 @@ import { useTerminalStore } from './core/terminalState'
 import { TitleBar } from './components/TitleBar'
 import { StatusBar } from './components/StatusBar'
 import { Sidebar } from './workbench/Sidebar'
-import { ActivityBar } from './workbench/ActivityBar'
+import { RightRail } from './workbench/RightRail'
 import { Dock } from './workbench/Dock'
 import { useLspConfiguration } from './core/useProblems'
 import { useLspSync } from './core/lspIntegration'
@@ -135,7 +135,22 @@ export default function App(): JSX.Element {
       })
       return true
     })
-    void appActions().init()
+    // Start-up must never leave the blocking "Loading…" gate up forever:
+    // init() resolves on its own, but an unexpected throw or a hung bridge call
+    // gets a safety net that dismisses the gate while keeping the UI usable.
+    const initSafety = window.setTimeout(() => {
+      if (!useAppStore.getState().ready) {
+        console.warn('[startup] init did not finish in time; revealing the shell')
+        useAppStore.setState({ ready: true })
+      }
+    }, 8000)
+    void appActions()
+      .init()
+      .catch((error) => {
+        console.error('[startup] init failed', error)
+        useAppStore.setState({ ready: true })
+      })
+      .finally(() => window.clearTimeout(initSafety))
     // The folder of the settings holds the keybindings file.
     void loadKeybindings()
     void window.api.info().then((info) => {
@@ -421,12 +436,20 @@ export default function App(): JSX.Element {
   // a second version signal, so StatusBar rendered once with stale values.
 
   return (
-    <div class={['app', { 'distraction-free': distractionFree(), dragging: dragging() }]}>
-      <TitleBar />
+    <div
+      class={[
+        'app',
+        {
+          'distraction-free': distractionFree(),
+          dragging: dragging(),
+          'dock-open': !distractionFree() && bottomPanelVisible(),
+        },
+      ]}
+    >
+      <Show when={!distractionFree()}>
+        <TitleBar />
+      </Show>
       <div class="app-body">
-        <Show when={!distractionFree()}>
-          <ActivityBar />
-        </Show>
         <Show when={sidebarVisible() && !distractionFree()}>
           <Sidebar />
         </Show>
@@ -445,6 +468,9 @@ export default function App(): JSX.Element {
             )}
           </Show>
         </main>
+        <Show when={!distractionFree()}>
+          <RightRail />
+        </Show>
       </div>
       <Show when={!distractionFree() && bottomPanelVisible()}>
         <Dock />

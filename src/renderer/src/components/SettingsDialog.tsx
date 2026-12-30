@@ -281,37 +281,6 @@ export function SettingsDialog(): JSX.Element {
     }
   }
 
-  const updateStepState = (step: 'check' | 'download' | 'install'): 'pending' | 'active' | 'done' | 'error' => {
-    const phase = updatePhase()
-    if (phase === 'failed') {
-      // An error before a version was found belongs to the check; after a
-      // version was found the check and download steps are done.
-      if (!updateDetail().version) return 'error'
-      if (step !== 'install') return 'done'
-    }
-    if (step === 'check') {
-      if (phase === 'checking') return 'active'
-      if (
-        phase === 'up-to-date' ||
-        phase === 'available' ||
-        phase === 'downloading' ||
-        phase === 'downloaded' ||
-        phase === 'installing' ||
-        phase === 'installed'
-      )
-        return 'done'
-      return 'pending'
-    }
-    if (step === 'download') {
-      if (phase === 'downloading') return 'active'
-      if (phase === 'downloaded' || phase === 'installing' || phase === 'installed') return 'done'
-      return 'pending'
-    }
-    if (phase === 'installing') return 'active'
-    if (phase === 'installed') return 'done'
-    return 'pending'
-  }
-
   const updatePhaseKey = (): MessageKey => {
     const phase = updatePhase()
     switch (phase) {
@@ -1451,11 +1420,11 @@ export function SettingsDialog(): JSX.Element {
           </Match>
 
           <Match when={section() === 'updates'}>
-            <div class="updates-panel">
+            <section class="updates-panel">
               <div class="updates-head">
                 <div>
-                  <div class="updates-title">{t('settings.updatesTitle')}</div>
-                  <div class="hint">{t('settings.updatesHint')}</div>
+                  <h3 class="updates-title">{t('settings.updatesTitle')}</h3>
+                  <p class="hint">{t('settings.updatesHint')}</p>
                 </div>
                 <span class={`updates-chip is-${updatePhase()}`} data-phase={updatePhase()}>
                   {t(updatePhaseKey())}
@@ -1475,29 +1444,6 @@ export function SettingsDialog(): JSX.Element {
                 </div>
               </div>
 
-              <ol class="updates-steps" aria-label={t('settings.updatesTitle')}>
-                <For
-                  each={
-                    [
-                      ['check', 'settings.updatesStepCheck'],
-                      ['download', 'settings.updatesStepDownload'],
-                      ['install', 'settings.updatesStepInstall'],
-                    ] as const
-                  }
-                >
-                  {([id, label], index) => (
-                    <li
-                      class={`updates-step is-${updateStepState(id)}`}
-                      data-step={id}
-                      aria-current={updateStepState(id) === 'active' ? 'step' : undefined}
-                    >
-                      <span class="updates-step-index">0{index() + 1}</span>
-                      <span>{t(label)}</span>
-                    </li>
-                  )}
-                </For>
-              </ol>
-
               <div
                 class={`updates-progress ${updateBusyPhase() ? 'is-active' : ''}`}
                 role="progressbar"
@@ -1507,23 +1453,22 @@ export function SettingsDialog(): JSX.Element {
                 <span class="updates-progress-bar" />
               </div>
 
-              <div class="updates-status" data-phase={updatePhase()} aria-live="polite">
-                <span class="updates-caret" aria-hidden="true" />
-                <span>{updateStatus() || t('settings.updatesIdleText')}</span>
-              </div>
+              <p class="updates-status" data-phase={updatePhase()} aria-live="polite">
+                {updateStatus() || t('settings.updatesIdleText')}
+              </p>
 
               <Show when={updateDetail().assetName && updateDetail().sha256}>
-                <div class="updates-package">
+                <p class="updates-package">
                   {t('settings.updatesPackage', {
                     name: updateDetail().assetName ?? '',
                     hash: (updateDetail().sha256 ?? '').slice(0, 12),
                   })}
-                </div>
+                </p>
               </Show>
 
               <div class="updates-actions">
                 <button
-                  class="panel-button primary updates-button"
+                  class="btn btn-primary"
                   disabled={updateRunning() || updatePhase() === 'installed'}
                   aria-busy={updateBusy() ? 'true' : 'false'}
                   onClick={() => void checkForUpdate()}
@@ -1541,11 +1486,8 @@ export function SettingsDialog(): JSX.Element {
                     {t(updatePhaseKey())}…
                   </Show>
                 </button>
-                <span class="hint">
-                  {t('settings.updatesInstalledVersion')} v{appVersion() || '1.8.5'}
-                </span>
               </div>
-            </div>
+            </section>
           </Match>
         </Switch>
       </Modal>

@@ -1,20 +1,33 @@
 /** The side bar: a resizable host for the activity views. */
 
-import { createMemo, createSignal, lazy, Loading, Match, Switch } from 'solid-js'
+import { createMemo, createSignal, For, lazy, Loading, Match, Switch } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import { useAppStore } from '../store/app'
+import { useAppStore, type SidePanel } from '../store/app'
 import { appActions, useActiveTab, useActiveTabId } from '../state/solid'
 import { panelAllowed } from '../core/profiles'
 import { useProblems } from '../core/useProblems'
 import { jumpToProblem } from '../core/lspCommands'
 import { getEditor } from '../core/editors'
-import { useT } from '../core/i18n'
+import { useT, type MessageKey } from '../core/i18n'
+import { Icon, type IconName } from '../components/Icons'
 import { ProblemsView } from './ProblemsView'
 import { RunView } from './RunView'
 
 const ExplorerView = lazy(() => import('./views/ExplorerView').then((module) => ({ default: module.ExplorerView })))
 const SearchView = lazy(() => import('./views/SearchView').then((module) => ({ default: module.SearchView })))
 const OutlineView = lazy(() => import('./views/OutlineView').then((module) => ({ default: module.OutlineView })))
+
+interface ViewEntry {
+  id: SidePanel
+  label: MessageKey
+  icon: IconName
+}
+
+const VIEWS: ViewEntry[] = [
+  { id: 'files', label: 'panel.files', icon: 'explorer' },
+  { id: 'search', label: 'panel.search', icon: 'search' },
+  { id: 'outline', label: 'panel.structure', icon: 'outline' },
+]
 
 export function Sidebar(): JSX.Element {
   const panel = createMemo(() => useAppStore().sidePanel)
@@ -44,9 +57,26 @@ export function Sidebar(): JSX.Element {
   }
 
   const allowed = createMemo(() => panelAllowed(profile(), panel()))
+  const views = createMemo(() => VIEWS.filter((entry) => panelAllowed(profile(), entry.id)))
 
   return (
     <aside class="workbench-sidebar" style={{ width: `${width()}px` }} aria-label={t('a11y.sidebar')}>
+      <div class="sidebar-view-tabs" role="tablist" aria-label={t('a11y.sidebar')}>
+        <For each={views()}>
+          {(entry) => (
+            <button
+              role="tab"
+              aria-selected={panel() === entry.id ? 'true' : 'false'}
+              class={['sidebar-view-tab', { active: panel() === entry.id }]}
+              title={t(entry.label)}
+              onClick={() => setPanel(entry.id)}
+            >
+              <Icon name={entry.icon} size={14} />
+              <span>{t(entry.label)}</span>
+            </button>
+          )}
+        </For>
+      </div>
       <div class="workbench-sidebar-content">
         <Switch>
           <Match when={!allowed()}>

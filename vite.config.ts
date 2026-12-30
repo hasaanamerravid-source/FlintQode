@@ -36,13 +36,16 @@ export default defineConfig({
         manualChunks(id: string) {
           if (!/[\\/]node_modules[\\/]/.test(id)) return undefined
           if (/[\\/]@tauri-apps[\\/]/.test(id)) return 'tauri'
-          if (
-            /[\\/]@codemirror[\\/](state|view|language|commands|autocomplete|search|lint)[\\/]/.test(
-              id,
-            )
-          ) {
+          // The 60+ language grammars are the largest dependency group and
+          // change far less often than application code, so they get their
+          // own long-lived chunk.
+          if (/[\\/]@codemirror[\\/](?:lang-[^\\/]+|legacy-modes)[\\/]/.test(id)) {
+            return 'codemirror-langs'
+          }
+          if (/[\\/]@codemirror[\\/](state|view|language|commands|autocomplete|search|lint)[\\/]/.test(id)) {
             return 'codemirror-core'
           }
+          if (/[\\/](?:solid-js|@solidjs)[\\/]/.test(id)) return 'solid'
           if (/[\\/](?:marked|dompurify)[\\/]/.test(id)) return 'markdown'
           return undefined
         },

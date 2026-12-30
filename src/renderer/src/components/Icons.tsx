@@ -40,6 +40,11 @@ export type IconName =
   | 'typeHierarchy'
   | 'reference'
   | 'implementation'
+  | 'sidebar'
+  | 'buffers'
+  | 'focus'
+  | 'sun'
+  | 'moon'
 
 // Each entry is a factory: Solid JSX creates real DOM nodes, so a stored
 // element would be the *same* node reused by every icon of that kind.
@@ -74,8 +79,8 @@ const PATHS: Record<IconName, () => JSX.Element> = {
   ),
   settings: () => (
     <>
-      <circle cx="8" cy="8" r="2.2" />
-      <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4" />
+      <path d="M6.36 2.96 L6.78 1.11 L9.22 1.11 L9.64 2.96 L10.41 3.28 L12.02 2.27 L13.73 3.98 L12.72 5.59 L13.04 6.36 L14.89 6.78 L14.89 9.22 L13.04 9.64 L12.72 10.41 L13.73 12.02 L12.02 13.73 L10.41 12.72 L9.64 13.04 L9.22 14.89 L6.78 14.89 L6.36 13.04 L5.59 12.72 L3.98 13.73 L2.27 12.02 L3.28 10.41 L2.96 9.64 L1.11 9.22 L1.11 6.78 L2.96 6.36 L3.28 5.59 L2.27 3.98 L3.98 2.27 L5.59 3.28 Z" />
+      <circle cx="8" cy="8" r="2.1" />
     </>
   ),
   run: () => (
@@ -250,6 +255,30 @@ const PATHS: Record<IconName, () => JSX.Element> = {
       <path d="M4 16l2-2 2 2M12 4l-2 2-2-2M4 8h8M4 12h8" />
     </>
   ),
+  sidebar: () => (
+    <>
+      <rect x="2" y="2.5" width="12" height="11" rx="1.5" />
+      <path d="M6 2.5v11" />
+    </>
+  ),
+  buffers: () => (
+    <>
+      <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h7" />
+    </>
+  ),
+  focus: () => (
+    <>
+      <path d="M2 5.5V3a1 1 0 0 1 1-1h2.5M10.5 2H13a1 1 0 0 1 1 1v2.5M14 10.5V13a1 1 0 0 1-1 1h-2.5M5.5 14H3a1 1 0 0 1-1-1v-2.5" />
+      <circle cx="8" cy="8" r="1.6" />
+    </>
+  ),
+  sun: () => (
+    <>
+      <circle cx="8" cy="8" r="3" />
+      <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" />
+    </>
+  ),
+  moon: () => <path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8z" />,
 }
 
 export interface IconProps {

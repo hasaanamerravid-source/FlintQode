@@ -375,3 +375,66 @@ export async function searchWorkspaceSymbols(): Promise<void> {
   useAppStore.getState().setBottomPanelVisible(true)
   useAppStore.getState().toast(`${symbols.length} workspace symbol${symbols.length === 1 ? '' : 's'} found`)
 }
+
+/** Format the active document (or selection) through its language server. */
+export async function formatDocument(): Promise<void> {
+  const state = useAppStore.getState()
+  const tab = state.tabs.find((t) => t.id === state.activeTabId)
+  if (!tab?.path) {
+    state.toast('Formatting needs a file saved on disk', 'error')
+    return
+  }
+  const editor = getEditor(tab.id)
+  const at = current()
+  if (!editor || !at) return
+  const selection = editor.getSelection()
+  const content = editor.getContent()
+  const start = positionOf(content, selection.from)
+  const end = positionOf(content, selection.to)
+  const options = {
+    tabSize: state.settings.tabSize,
+    insertSpaces: state.settings.insertSpaces,
+  }
+  const hasSelection = selection.to > selection.from
+  let edits: LspTextEdit[] = []
+  if (hasSelection) {
+    const ranged = await useLspStore.getState().request<LspTextEdit[]>(at.language, 'textDocument/rangeFormatting', {
+      textDocument: { uri: at.uri },
+      range: { start, end },
+      options,
+    })
+    if (Array.isArray(ranged)) edits = ranged
+  }
+  if (!edits.length) {
+    const formatted = await useLspStore.getState().request<LspTextEdit[]>(at.language, 'textDocument/formatting', {
+      textDocument: { uri: at.uri },
+      options,
+    })
+    if (Array.isArray(formatted)) edits = formatted
+  }
+  if (!edits.length) {
+    state.toast(
+      at.language === 'text' ? 'This file has no language server' : 'No formatting changes from the language server',
+      'error',
+    )
+    return
+  }
+  let text = content
+  const ordered = [...edits].sort(
+    (a, b) =>
+      offsetOf(text, b.range.start.line, b.range.start.character) -
+      offsetOf(text, a.range.start.line, a.range.start.character),
+  )
+  for (const edit of ordered) {
+    const from = offsetOf(text, edit.range.start.line, edit.range.start.character)
+    const to = offsetOf(text, edit.range.end.line, edit.range.end.character)
+    if (to < from) continue
+    text = text.slice(0, from) + (edit.newText ?? '') + text.slice(to)
+  }
+  if (text !== content) {
+    editor.setContent(text)
+    state.toast('Document formatted')
+  } else {
+    state.toast('The document is already formatted')
+  }
+}

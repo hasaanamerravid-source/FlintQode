@@ -5,6 +5,7 @@ import { useAppStore } from '../../store/app'
 import { CodeEditor } from './CodeEditor'
 import { runCommand } from '../../core/commands'
 import { AppLogo } from '../AppLogo'
+import { BufferSwitcher } from '../BufferSwitcher'
 import { Icon } from '../Icons'
 import { useT } from '../../core/i18n'
 import { appActions, useActiveTab, useSettings } from '../../state/solid'
@@ -84,7 +85,7 @@ export function EditorPane(): JSX.Element {
       fallback={
         <div class="editor-pane welcome-pane">
           <div class="welcome-card">
-            <AppLogo size={48} />
+            <AppLogo size={64} variant="icon" />
             <h1>{t('app.name')}</h1>
             <p class="welcome-tagline">{t('app.description')}</p>
 
@@ -198,6 +199,7 @@ export function EditorPane(): JSX.Element {
 
         return (
           <div class="editor-pane">
+            <BufferSwitcher />
             <Show when={tab().largeFile}>
               <div class="large-file-banner">
                 <Icon name="warning" size={13} />

@@ -161,36 +161,36 @@
     "total": 483,
     "releases": [
       {
-        "tag": "v1.8.5",
+        "tag": "v1.8.6",
         "date": "2026-12-27T06:54:30Z",
         "total": 0,
         "assets": [
           {
-            "name": "FlintQode-1.8.5-1.x86_64.rpm",
+            "name": "FlintQode-1.8.6-1.x86_64.rpm",
             "downloads": 0
           },
           {
-            "name": "FlintQode_1.8.5_amd64.AppImage",
+            "name": "FlintQode_1.8.6_amd64.AppImage",
             "downloads": 0
           },
           {
-            "name": "FlintQode_1.8.5_amd64.deb",
+            "name": "FlintQode_1.8.6_amd64.deb",
             "downloads": 0
           },
           {
-            "name": "FlintQode_1.8.5_universal.app.tar.gz",
+            "name": "FlintQode_1.8.6_universal.app.tar.gz",
             "downloads": 0
           },
           {
-            "name": "FlintQode_1.8.5_universal.dmg",
+            "name": "FlintQode_1.8.6_universal.dmg",
             "downloads": 0
           },
           {
-            "name": "FlintQode_1.8.5_x64-setup.exe",
+            "name": "FlintQode_1.8.6_x64-setup.exe",
             "downloads": 0
           },
           {
-            "name": "FlintQode_1.8.5_x64_en-US.msi",
+            "name": "FlintQode_1.8.6_x64_en-US.msi",
             "downloads": 0
           }
         ]
@@ -1021,36 +1021,36 @@
       }
     ],
     "latest": {
-      "tag": "v1.8.5",
+      "tag": "v1.8.6",
       "date": "2026-12-27T06:54:30Z",
       "total": 0,
       "assets": [
         {
-          "name": "FlintQode-1.8.5-1.x86_64.rpm",
+          "name": "FlintQode-1.8.6-1.x86_64.rpm",
           "downloads": 0
         },
         {
-          "name": "FlintQode_1.8.5_amd64.AppImage",
+          "name": "FlintQode_1.8.6_amd64.AppImage",
           "downloads": 0
         },
         {
-          "name": "FlintQode_1.8.5_amd64.deb",
+          "name": "FlintQode_1.8.6_amd64.deb",
           "downloads": 0
         },
         {
-          "name": "FlintQode_1.8.5_universal.app.tar.gz",
+          "name": "FlintQode_1.8.6_universal.app.tar.gz",
           "downloads": 0
         },
         {
-          "name": "FlintQode_1.8.5_universal.dmg",
+          "name": "FlintQode_1.8.6_universal.dmg",
           "downloads": 0
         },
         {
-          "name": "FlintQode_1.8.5_x64-setup.exe",
+          "name": "FlintQode_1.8.6_x64-setup.exe",
           "downloads": 0
         },
         {
-          "name": "FlintQode_1.8.5_x64_en-US.msi",
+          "name": "FlintQode_1.8.6_x64_en-US.msi",
           "downloads": 0
         }
       ]

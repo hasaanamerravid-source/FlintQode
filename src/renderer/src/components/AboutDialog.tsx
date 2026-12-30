@@ -2,6 +2,7 @@ import { createEffect, createMemo, createSignal, For, Show } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { useAppStore } from '../store/app'
 import { Modal } from './Modal'
+import { AppLogo } from './AppLogo'
 import { useT } from '../core/i18n'
 import type { AppInfo } from '@shared/types'
 
@@ -31,64 +32,72 @@ export function AboutDialog(): JSX.Element {
   return (
     <Show when={open()}>
       <Modal title={t('dialog.about.title')} onClose={close}>
-        <h2 style={{ 'margin-top': '0' }}>FlintQode</h2>
-        <p class="hint">{t('app.description')}</p>
+        <div class="about-panel">
+          <div class="about-hero">
+            <AppLogo size={46} variant="icon" />
+            <div>
+              <h2>FlintQode</h2>
+              <p class="hint">{t('app.description')}</p>
+            </div>
+          </div>
 
-        <table class="kbd-table">
-          <tbody>
-            <tr>
-              <td>{t('common.version')}</td>
-              <td>
+          <dl class="about-facts">
+            <div>
+              <dt>{t('common.version')}</dt>
+              <dd>
                 {info()?.version ?? '…'}
-                {info()?.build ? ` · build ${info()!.build}` : ''}
-              </td>
-            </tr>
-            <tr>
-              <td>Commit</td>
-              <td>
+                {info()?.build ? ` (${info()!.build})` : ''}
+              </dd>
+            </div>
+            <div>
+              <dt>Commit</dt>
+              <dd>
                 <code>{info()?.commit ?? '…'}</code>
-              </td>
-            </tr>
-            <tr>
-              <td>Tauri</td>
-              <td>{info()?.tauri ?? '…'}</td>
-            </tr>
-            <tr>
-              <td>WebView</td>
-              <td>{info()?.webview ?? '…'}</td>
-            </tr>
-            <tr>
-              <td>Runtime</td>
-              <td>{info()?.runtime ?? '…'}</td>
-            </tr>
-            <tr>
-              <td>{t('common.platform')}</td>
-              <td>{info()?.platform ?? '…'}</td>
-            </tr>
-          </tbody>
-        </table>
+              </dd>
+            </div>
+            <div>
+              <dt>Tauri</dt>
+              <dd>{info()?.tauri ?? '…'}</dd>
+            </div>
+            <div>
+              <dt>WebView</dt>
+              <dd>{info()?.webview ?? '…'}</dd>
+            </div>
+            <div>
+              <dt>Runtime</dt>
+              <dd>{info()?.runtime ?? '…'}</dd>
+            </div>
+            <div>
+              <dt>{t('common.platform')}</dt>
+              <dd>{info()?.platform ?? '…'}</dd>
+            </div>
+          </dl>
 
-        <h3 style={{ 'margin-bottom': '6px' }}>{t('dialog.about.languages')}</h3>
-        <p class="hint">{t('dialog.about.languagesHint')}</p>
+          <section class="about-section">
+            <h3>{t('dialog.about.builtWith')}</h3>
+            <p class="about-tags">
+              <For each={BUILT_WITH}>{(item) => <span>{item}</span>}</For>
+            </p>
+          </section>
 
-        <h3 style={{ 'margin-bottom': '6px' }}>{t('dialog.about.builtWith')}</h3>
-        <p class="hint">{BUILT_WITH.join(' · ')}</p>
+          <section class="about-section">
+            <h3>{t('dialog.about.inspiredBy')}</h3>
+            <ul class="about-languages">
+              <For each={INSPIRED_BY}>
+                {(entry) => (
+                  <li>
+                    <span class="name">{entry.name}</span>
+                    <span class="native">{entry.what}</span>
+                  </li>
+                )}
+              </For>
+            </ul>
+          </section>
 
-        <h3 style={{ 'margin-bottom': '6px' }}>{t('dialog.about.inspiredBy')}</h3>
-        <ul class="about-languages">
-          <For each={INSPIRED_BY}>
-            {(entry) => (
-              <li>
-                <span class="name">{entry.name}</span>
-                <span class="native">— {entry.what}</span>
-              </li>
-            )}
-          </For>
-        </ul>
-
-        <p class="hint" style={{ 'margin-top': '14px' }}>
-          {t('dialog.about.license')} {t('dialog.about.noTelemetry')}
-        </p>
+          <p class="hint about-license">
+            {t('dialog.about.license')} {t('dialog.about.noTelemetry')}
+          </p>
+        </div>
       </Modal>
     </Show>
   )

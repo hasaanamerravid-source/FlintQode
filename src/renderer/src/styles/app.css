@@ -656,7 +656,6 @@ textarea:focus {
 .palette input {
   border: none;
   border-bottom: 1px solid var(--border);
-  border-radius: 0;
   padding: 14px 16px;
   font-size: 15px;
   background: transparent;

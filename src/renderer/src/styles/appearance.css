@@ -251,7 +251,6 @@ textarea:focus {
 .sidebar-tab.active {
   background: var(--accent-soft);
   color: var(--fg);
-  box-shadow: none;
 }
 
 /* -------------------------------- tabs ------------------------------- */
@@ -1316,7 +1315,6 @@ body {
 .titlebar-tab.active {
   background: var(--bg-active);
   color: var(--fg);
-  box-shadow: none;
 }
 
 .titlebar-tab-add {
@@ -1333,7 +1331,7 @@ body {
 .window-control {
   width: 40px;
   height: 100%;
-  border-radius: 0;
+  border-radius: 50%;
   color: var(--fg-muted);
 }
 

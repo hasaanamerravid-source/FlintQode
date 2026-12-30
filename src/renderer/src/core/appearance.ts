@@ -11,7 +11,7 @@ export function hexToRgba(hex: string, alpha: number): string {
           .join('')
       : value
   const num = Number.parseInt(full.slice(0, 6) || '000000', 16)
-  if (Number.isNaN(num)) return `rgba(255, 122, 26, ${alpha})`
+  if (Number.isNaN(num)) return `rgba(229, 169, 60, ${alpha})`
   const r = (num >> 16) & 255
   const g = (num >> 8) & 255
   const b = num & 255
@@ -60,7 +60,7 @@ function settingsAreLight(theme: string | undefined): boolean {
 }
 
 export const DEFAULT_APPEARANCE: Appearance = {
-  accentColor: '#ff7a1a',
+  accentColor: '#e5a93c',
   density: 'cozy',
 }
 
@@ -71,25 +71,28 @@ export function applyAppearance(settings: Settings): void {
   // produce an invalid stylesheet.
   const stored = (settings.appearance ?? {}) as Partial<Appearance>
   const a: Appearance = { ...DEFAULT_APPEARANCE, ...stored }
-  // The mint was the default of the retired Aurora world, not a choice. Move
-  // it to the new default so an upgrade does not keep the old palette.
-  if (a.accentColor?.toLowerCase() === '#68e0c8') a.accentColor = DEFAULT_APPEARANCE.accentColor
-  // The interface is drawn with rules, not boxes: every corner is square.
-  const radius = 0
+  // Retired defaults move to the flint accent instead of keeping a palette the
+  // user never chose.
+  if (a.accentColor?.toLowerCase() === '#68e0c8' || a.accentColor?.toLowerCase() === '#ff7a1a') {
+    a.accentColor = DEFAULT_APPEARANCE.accentColor
+  }
+  // Rounded corners: one quiet radius scale shared by every surface.
+  const radius = 10
   let accent = /^#[0-9a-f]{3,8}$/i.test(a.accentColor) ? a.accentColor : DEFAULT_APPEARANCE.accentColor
   // The default ember belongs to the dark world. On a light window its
   // default is the burnt ember from the stylesheets, which has enough contrast
   // against paper for both text and fills.
   if (accent.toLowerCase() === DEFAULT_APPEARANCE.accentColor.toLowerCase() && settingsAreLight(settings.theme)) {
-    accent = '#c2410c'
+    accent = '#9a5b00'
   }
 
   root.style.setProperty('--radius', `${radius}px`)
-  root.style.setProperty('--radius-sm', `${Math.max(0, radius - 3)}px`)
+  root.style.setProperty('--radius-sm', `${Math.max(0, radius - 4)}px`)
   root.style.setProperty('--radius-lg', `${radius + 6}px`)
   root.style.setProperty('--accent', accent)
   root.style.setProperty('--accent-soft', hexToRgba(accent, 0.18))
   root.style.setProperty('--accent-softer', hexToRgba(accent, 0.1))
+  root.style.setProperty('--accent-strong', accent)
   root.style.setProperty('--accent-contrast', accentContrast(accent))
   // Power saver still reduces background work elsewhere in the application.
   const powerSave = settings.powerSave === true
